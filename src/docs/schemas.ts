@@ -2,6 +2,9 @@ import { IS_NOT_EMPTY } from "class-validator";
 import { validationMetadatasToSchemas } from "class-validator-jsonschema";
 import { UserRole } from "../enum/user-role.enum.js";
 import "../dto/create-user.dto.js";
+import "../dto/login-user.dto.js";
+import "../dto/register-user.dto.js";
+import "../dto/update-user.dto.js";
 
 const dtoSchemas = validationMetadatasToSchemas({
   refPointerPrefix: "#/components/schemas/",
