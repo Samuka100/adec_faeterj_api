@@ -1,11 +1,11 @@
 import bcryptjs from "bcryptjs";
 import jwt, { SignOptions } from "jsonwebtoken";
-import { LoginDto } from "../dto/login-user.dto.js";
-import { RegisterDto } from "../dto/register-user.dto.js";
+import { LoginDto } from "./dto/login-user.dto.js";
+import { RegisterDto } from "./dto/register-user.dto.js";
 import { UserRole } from "../enum/user-role.enum.js";
-import { UserModel } from "../models/user.model.js";
-import type { AuthResult, AuthUserData } from "../interfaces/auth-service.interface.js";
-import type { IUserDocument } from "../interfaces/user-model.interface.js";
+import { UserModel } from "./models/user.model.js";
+import type { AuthResult, AuthUserData } from "./interfaces/auth-service.interface.js";
+import type { IUserDocument } from "../common/interfaces/user-model.interface.js";
 import { AuthServiceError } from "./auth-service.error.js";
 
 export class AuthService {

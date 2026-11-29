@@ -22,6 +22,7 @@
     "types": ["vitest/globals", "node"]
   },
   "include": ["src"],
+  "exclude": ["**/*.test.ts", "**/*.spec.ts"],
   "watchOptions": {
     // Polling: bind mounts no Windows não propagam eventos de arquivo (inotify) para o container
     "watchFile": "priorityPollingInterval",
