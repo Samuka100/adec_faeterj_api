@@ -1,10 +1,11 @@
 import { Request, Response } from "express";
 import bcryptjs from "bcryptjs";
 import jwt, { SignOptions } from "jsonwebtoken";
-import { UserModel } from "../module/user.module.js";
+
 import { UserRole } from "../enum/user-role.enum.js";
-import { RegisterDto } from "../dto/create-user.dto.js";
 import { LoginDto } from "../dto/login-user.dto.js";
+import { UserModel } from "../models/user.model.js";
+import { RegisterDto } from "../dto/register-user.dto.js";
 
 
 interface ApiResponse<T = undefined> {
@@ -22,7 +23,7 @@ interface UserResponseData {
 
 export class AuthController {
   static async register(
-    req: Request<{}, ApiResponse<UserResponseData>, RegisterDto>,
+    req: Request<{}, {}, RegisterDto>,
     res: Response<ApiResponse<UserResponseData>>
   ): Promise<void> {
     try {
@@ -93,7 +94,7 @@ export class AuthController {
 
   }
   static async login(
-  req: Request<{}, ApiResponse<UserResponseData>, LoginDto>,
+  req: Request<{}, {}, LoginDto>,
   res: Response<ApiResponse<UserResponseData>>
 ): Promise<void> {
   try {
