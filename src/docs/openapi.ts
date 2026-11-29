@@ -5,7 +5,6 @@ import { responses } from "./responses.js";
 import { schemas } from "./schemas.js";
 import { veiculoPaths } from "./paths/veiculo.js";
 
-// Junta as partes da documentação. Para um módulo novo, crie paths/<modulo>.ts e adicione aqui.
 export const openApiSpec: JsonObject = {
   openapi: "3.0.3",
   info: {
@@ -24,7 +23,7 @@ export const openApiSpec: JsonObject = {
   },
   components: {
     securitySchemes: {
-      // Para rotas protegidas pelo tokenRequired, adicione: security: [{ cookieAuth: [] }]
+      // Para rotas protegidas pelo tokenRequired, adicionar: security: [{ cookieAuth: [] }]
       cookieAuth: { type: "apiKey", in: "cookie", name: "token" },
     },
     schemas,

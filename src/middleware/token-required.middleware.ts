@@ -1,17 +1,25 @@
 import dotenv from "dotenv";
 dotenv.config();
 
-import { NextFunction, Request, Response } from "express";
+import type { NextFunction, Request, Response } from "express";
 import jwt from "jsonwebtoken";
 import { UserRole } from "../enum/user-role.enum.js";
-import type { TokenPayload } from "../interfaces/token-payload.interface.js";
+import type { TokenPayload } from "../common/interfaces/token-payload.interface.js";
+import type { ApiResponse } from "../common/interfaces/api-response.interface.js";
 
 // middleware for login and control sensitive routes
-export default (req: Request, res: Response, next: NextFunction): void => {
+export default (
+  req: Request,
+  res: Response<ApiResponse>,
+  next: NextFunction
+): void => {
   const token: string | undefined = req.cookies?.token;
 
   if (!token) {
-    res.status(401).json({ message: "Usuário não autorizado [!TOKEN]" });
+    res.status(401).json({
+      success: false,
+      message: "Usuário não autorizado [!TOKEN]",
+    });
     return;
   }
 
@@ -19,7 +27,7 @@ export default (req: Request, res: Response, next: NextFunction): void => {
 
   if (!secret) {
     console.error("ACCESS_TOKEN_SECRET  não definido");
-    res.status(500).json({ message: "Algo deu errado!" });
+    res.status(500).json({ success: false, message: "Algo deu errado!" });
     return;
   }
 
@@ -33,6 +41,6 @@ export default (req: Request, res: Response, next: NextFunction): void => {
 
     next();
   } catch (error) {
-    res.status(401).json({ message: "Token inválido" });
+    res.status(401).json({ success: false, message: "Token inválido" });
   }
 };

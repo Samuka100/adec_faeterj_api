@@ -1,11 +1,9 @@
 import { IS_NOT_EMPTY } from "class-validator";
 import { validationMetadatasToSchemas } from "class-validator-jsonschema";
 import { UserRole } from "../enum/user-role.enum.js";
-import "../dto/create-user.dto.js";
-import "../dto/create-veiculo.dto.js";
-import "../dto/login-user.dto.js";
-import "../dto/register-user.dto.js";
-import "../dto/update-user.dto.js";
+import "../veiculo/dto/create-veiculo.dto.js";
+import "../auth/dto/login-user.dto.js";
+import "../auth/dto/register-user.dto.js";
 
 const dtoSchemas = validationMetadatasToSchemas({
   refPointerPrefix: "#/components/schemas/",
@@ -44,13 +42,18 @@ const responseSchemas = {
   ApiError: {
     type: "object",
     properties: {
-      success: { type: "boolean", example: false },
+      success: { type: "boolean", enum: [false], example: false },
       message: { type: "string" },
+      errors: {
+        type: "array",
+        items: { type: "string" },
+      },
     },
   },
   ValidationError: {
     type: "object",
     properties: {
+      success: { type: "boolean", enum: [false], example: false },
       message: { type: "string", example: "Erro de validação" },
       errors: {
         type: "array",

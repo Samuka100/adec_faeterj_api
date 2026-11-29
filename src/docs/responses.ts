@@ -4,11 +4,15 @@ import { json, ref } from "./helpers.js";
 export const responses = {
   ValidationError: {
     description: "Body inválido",
-    ...json(ref("ValidationError")),
+    ...json(ref("ValidationError"), {
+      success: false,
+      message: "Erro de validação",
+      errors: ["E-mail inválido"],
+    }),
   },
   Unauthorized: {
     description: "Token ausente ou inválido",
-    ...json(ref("ApiError"), { message: "Token inválido" }),
+    ...json(ref("ApiError"), { success: false, message: "Token inválido" }),
   },
   Conflict: {
     description: "Recurso já existe",

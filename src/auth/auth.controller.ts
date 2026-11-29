@@ -1,10 +1,10 @@
 import { Request, Response } from "express";
-import { LoginDto } from "../dto/login-user.dto.js";
-import { RegisterDto } from "../dto/register-user.dto.js";
+import { LoginDto } from "./dto/login-user.dto.js";
+import { RegisterDto } from "./dto/register-user.dto.js";
 import { AuthServiceError } from "./auth-service.error.js";
 import { AuthService } from "./auth.service.js";
-import type { ApiResponse } from "../interfaces/api-response.interface.js";
-import type { AuthUserData } from "../interfaces/auth-service.interface.js";
+import type { ApiResponse } from "../common/interfaces/api-response.interface.js";
+import { AuthUserData } from "./interfaces/auth-service.interface.js";
 
 export class AuthController {
   static async register(
