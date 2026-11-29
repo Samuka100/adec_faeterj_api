@@ -1,5 +1,5 @@
 import mongoose, { Model, Schema } from "mongoose";
-import type { IVeiculoDocument } from "../types/veiculo-model.types.js";
+import type { IVeiculoDocument } from "../interfaces/veiculo-model.interface.js";
 
 const veiculoSchema = new Schema<IVeiculoDocument>(
   {

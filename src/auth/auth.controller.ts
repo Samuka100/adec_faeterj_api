@@ -3,12 +3,12 @@ import { LoginDto } from "../dto/login-user.dto.js";
 import { RegisterDto } from "../dto/register-user.dto.js";
 import { AuthServiceError } from "./auth-service.error.js";
 import { AuthService } from "./auth.service.js";
-import type { ApiResponse } from "../types/api-response.types.js";
-import type { AuthUserData } from "../types/auth-service.types.js";
+import type { ApiResponse } from "../interfaces/api-response.interface.js";
+import type { AuthUserData } from "../interfaces/auth-service.interface.js";
 
 export class AuthController {
   static async register(
-    req: Request<{}, ApiResponse<AuthUserData>, RegisterDto>,
+    req: Request<{}, {}, RegisterDto>,
     res: Response<ApiResponse<AuthUserData>>
   ): Promise<void> {
     try {
@@ -26,7 +26,7 @@ export class AuthController {
   }
 
   static async login(
-    req: Request<{}, ApiResponse<AuthUserData>, LoginDto>,
+    req: Request<{}, {}, LoginDto>,
     res: Response<ApiResponse<AuthUserData>>
   ): Promise<void> {
     try {

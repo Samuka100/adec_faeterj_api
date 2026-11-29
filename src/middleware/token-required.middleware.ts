@@ -4,7 +4,7 @@ dotenv.config();
 import { NextFunction, Request, Response } from "express";
 import jwt from "jsonwebtoken";
 import { UserRole } from "../enum/user-role.enum.js";
-import type { TokenPayload } from "../types/token-payload.types.js";
+import type { TokenPayload } from "../interfaces/token-payload.interface.js";
 
 // middleware for login and control sensitive routes
 export default (req: Request, res: Response, next: NextFunction): void => {

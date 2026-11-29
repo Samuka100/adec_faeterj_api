@@ -1,8 +1,8 @@
 import { Request, Response } from 'express';
 import { CreateVeiculoDto } from '../dto/create-veiculo.dto.js';
 import { VeiculoModel } from '../models/veiculo.model.js';
-import type { ApiResponse } from '../types/api-response.types.js';
-import type { VeiculoResponseData } from '../types/veiculo-controller.types.js';
+import type { ApiResponse } from '../interfaces/api-response.interface.js';
+import type { VeiculoResponseData } from '../interfaces/veiculo-controller.interface.js';
 
 export class VeiculoController {
     static async create(req: Request<{}, ApiResponse<VeiculoResponseData>, CreateVeiculoDto>,

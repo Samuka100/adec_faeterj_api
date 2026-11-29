@@ -1,6 +1,6 @@
 import mongoose, { Model, Schema } from "mongoose";
 import { UserRole } from "../enum/user-role.enum.js";
-import type { IUserDocument } from "../types/user-model.types.js";
+import type { IUserDocument } from "../interfaces/user-model.interface.js";
 
 const userSchema = new Schema<IUserDocument>(
   {
