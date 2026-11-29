@@ -9,6 +9,9 @@ describe('Swagger', () => {
     expect(res.status).toBe(200);
     expect(res.body.openapi).toMatch(/^3\./);
     expect(res.body.paths).toHaveProperty('/auth/register');
+    expect(res.body.paths).toHaveProperty('/auth/login');
+    expect(res.body.components.schemas).toHaveProperty('CreateVeiculoDto');
+    expect(res.body.components.schemas).toHaveProperty('Veiculo');
   });
 
   it('GET /docs/ serve a interface do Swagger UI', async () => {

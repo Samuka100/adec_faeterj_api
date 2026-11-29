@@ -1,12 +1,12 @@
 import request from 'supertest';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('../src/module/user.module.js', () => ({
+vi.mock('../src/models/user.model.js', () => ({
   UserModel: { findOne: vi.fn(), create: vi.fn() },
 }));
 
 import { app } from '../src/app.js';
-import { UserModel } from '../src/module/user.module.js';
+import { UserModel } from '../src/models/user.model.js';
 
 const findOne = vi.mocked(UserModel.findOne);
 const create = vi.mocked(UserModel.create);

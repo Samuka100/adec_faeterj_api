@@ -1,0 +1,76 @@
+import { Request, Response } from "express";
+import { LoginDto } from "../dto/login-user.dto.js";
+import { RegisterDto } from "../dto/register-user.dto.js";
+import { AuthServiceError } from "./auth-service.error.js";
+import { AuthService } from "./auth.service.js";
+import type { ApiResponse } from "../interfaces/api-response.interface.js";
+import type { AuthUserData } from "../interfaces/auth-service.interface.js";
+
+export class AuthController {
+  static async register(
+    req: Request<{}, {}, RegisterDto>,
+    res: Response<ApiResponse<AuthUserData>>
+  ): Promise<void> {
+    try {
+      const result = await AuthService.register(req.body);
+      AuthController.setAuthCookie(res, result.token);
+
+      res.status(201).json({
+        success: true,
+        message: "Usuário cadastrado com sucesso!",
+        data: result.user,
+      });
+    } catch (error) {
+      AuthController.handleError(error, req, res);
+    }
+  }
+
+  static async login(
+    req: Request<{}, {}, LoginDto>,
+    res: Response<ApiResponse<AuthUserData>>
+  ): Promise<void> {
+    try {
+      const result = await AuthService.login(req.body);
+      AuthController.setAuthCookie(res, result.token);
+
+      res.status(200).json({
+        success: true,
+        message: "Login realizado com sucesso!",
+        data: result.user,
+      });
+    } catch (error) {
+      AuthController.handleError(error, req, res);
+    }
+  }
+
+  private static setAuthCookie(res: Response, token: string): void {
+    res.cookie("token", token, {
+      path: "/",
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
+      maxAge: 24 * 60 * 60 * 1000,
+    });
+  }
+
+  private static handleError(
+    error: unknown,
+    req: Request,
+    res: Response<ApiResponse<AuthUserData>>
+  ): void {
+    if (error instanceof AuthServiceError) {
+      const status = error.code === "USER_EXISTS" ? 409 : 401;
+      req.log.warn({ reason: error.code }, "Authentication request rejected");
+      res.status(status).json({ success: false, message: error.message });
+      return;
+    }
+
+    req.log.error(
+      {
+        errorName: error instanceof Error ? error.name : "UnknownError",
+      },
+      "Authentication request failed"
+    );
+    res.status(500).json({ success: false, message: "Algo deu errado!" });
+  }
+}

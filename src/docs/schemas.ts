@@ -2,6 +2,10 @@ import { IS_NOT_EMPTY } from "class-validator";
 import { validationMetadatasToSchemas } from "class-validator-jsonschema";
 import { UserRole } from "../enum/user-role.enum.js";
 import "../dto/create-user.dto.js";
+import "../dto/create-veiculo.dto.js";
+import "../dto/login-user.dto.js";
+import "../dto/register-user.dto.js";
+import "../dto/update-user.dto.js";
 
 const dtoSchemas = validationMetadatasToSchemas({
   refPointerPrefix: "#/components/schemas/",
@@ -22,6 +26,19 @@ const responseSchemas = {
       name: { type: "string", example: "Arnaldo" },
       email: { type: "string", example: "arnaldo@gmail.com" },
       role: { type: "string", enum: Object.values(UserRole) },
+    },
+  },
+  Veiculo: {
+    type: "object",
+    properties: {
+      _id: { type: "string", example: "6b06226f979c75e08249bea1" },
+      name: { type: "string", example: "Civic" },
+      modelo: { type: "string", example: "EXL" },
+      ano: { type: "string", format: "date-time" },
+      cor: { type: "string", example: "preto" },
+      tipo: { type: "string", example: "sedan" },
+      placa: { type: "string", example: "abc1d23" },
+      preco: { type: "number", example: 120000 },
     },
   },
   ApiError: {

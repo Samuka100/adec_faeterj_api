@@ -1,12 +1,12 @@
 import request from 'supertest';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('../src/module/veiculo.module.js', () => ({
+vi.mock('../src/models/veiculo.model.js', () => ({
   VeiculoModel: { findOne: vi.fn(), create: vi.fn() },
 }));
 
 import { app } from '../src/app.js';
-import { VeiculoModel } from '../src/module/veiculo.module.js';
+import { VeiculoModel } from '../src/models/veiculo.model.js';
 
 const findOne = vi.mocked(VeiculoModel.findOne);
 const create = vi.mocked(VeiculoModel.create);

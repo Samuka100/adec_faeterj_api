@@ -1,16 +1,6 @@
-import mongoose, { Document, Model, Schema } from "mongoose";
+import mongoose, { Model, Schema } from "mongoose";
 import { UserRole } from "../enum/user-role.enum.js";
-export interface IUser {
-  name?: string;
-  email: string;
-  password: string;
-  role: UserRole;
-}
-
-export interface IUserDocument extends IUser, Document {
-  createdAt: Date;
-  updatedAt: Date;
-}
+import type { IUserDocument } from "../interfaces/user-model.interface.js";
 
 const userSchema = new Schema<IUserDocument>(
   {
