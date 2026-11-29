@@ -4,6 +4,7 @@ import { VeiculoController } from "../controllers/veiculo.controller.js";
 import { validateDto } from "../middleware/validate-dto.middleware.js";
 
 const router = Router()
+  .get("/", VeiculoController.list)
   .post("/", validateDto(CreateVeiculoDto), VeiculoController.create);
 
 export default router;
