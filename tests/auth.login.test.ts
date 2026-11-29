@@ -20,7 +20,7 @@ describe("POST /auth/login", () => {
     vi.clearAllMocks();
   });
 
-  it("deve retornar 200 com senha errada (PIPELINE DEVE FALHAR)", async () => {
+  it("deve retornar 200 com senha correta", async () => {
     vi.mocked(UserModel.findOne).mockResolvedValue({
       _id: { toString: () => "abc123" },
       name: "Samuel",
@@ -29,13 +29,23 @@ describe("POST /auth/login", () => {
       role: "USER",
     } as any);
 
-    vi.mocked(bcryptjs.compare).mockResolvedValue(false as never); // senha errada
+    vi.mocked(bcryptjs.compare).mockResolvedValue(true as never);
 
     const response = await request(app)
       .post("/auth/login")
-      .send({ email: "samuel@email.com", password: "errada" });
+      .send({ email: "samuel@email.com", password: "hash123" });
 
-    // ERRO PROPOSITAL: o controller responde 401
     expect(response.status).toBe(200);
+    expect(response.body).toMatchObject({
+      success: true,
+      message: "Login realizado com sucesso!",
+      data: {
+        _id: "abc123",
+        name: "Samuel",
+        email: "samuel@email.com",
+        role: "USER",
+      },
+    });
+    expect(response.headers["set-cookie"]?.[0]).toContain("token=");
   });
 });
