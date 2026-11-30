@@ -19,6 +19,20 @@ describe('POST /auth/login', () => {
     vi.clearAllMocks();
   });
 
+  it('deve retornar 404 para uma funcionalidade inexistente', async () => {
+    const response = await request(app).post('/auth/funcionalidade-inexistente');
+
+    expect(response.status).toBe(404);
+  });
+
+  it('falha propositalmente para demonstrar um teste que não passa', async () => {
+    const response = await request(app)
+      .post('/auth/login')
+      .send({ email: 'email-invalido', password: 'senha-correta' });
+
+    expect(response.status).toBe(200);
+  });
+
   it('deve retornar 401 quando a senha está errada', async () => {
     const passwordHash = await bcryptjs.hash('senha-correta', 10);
     const user = {
@@ -29,6 +43,7 @@ describe('POST /auth/login', () => {
       role: 'USER',
       status: StatusRegisterEnum.ATIVO,
     };
+    
     const select = vi.fn().mockResolvedValue(user);
     findOne.mockReturnValue({ select } as never);
 
