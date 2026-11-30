@@ -51,4 +51,11 @@ export const responses = {
     description: 'Erro interno',
     ...json(ref('ApiError'), { success: false, message: 'Algo deu errado!' }),
   },
+  ServiceUnavailable: {
+    description: 'Configuração de bootstrap ausente',
+    ...json(ref('ApiError'), {
+      success: false,
+      message: 'Cadastro inicial de administrador não está configurado',
+    }),
+  },
 };

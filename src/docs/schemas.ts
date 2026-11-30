@@ -8,6 +8,7 @@ import '../veiculo/dto/create-veiculo.dto.js';
 import '../veiculo/dto/list-veiculo-query.dto.js';
 import '../locacao/dto/create-locacao.dto.js';
 import '../auth/dto/login-user.dto.js';
+import '../auth/dto/register-admin.dto.js';
 import '../auth/dto/register-user.dto.js';
 
 const dtoSchemas = validationMetadatasToSchemas({

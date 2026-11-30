@@ -9,7 +9,14 @@ describe('Swagger', () => {
     expect(res.status).toBe(200);
     expect(res.body.openapi).toMatch(/^3\./);
     expect(res.body.paths).toHaveProperty('/auth/register');
+    expect(res.body.paths).toHaveProperty('/auth/register-admin');
     expect(res.body.paths).toHaveProperty('/auth/login');
+    expect(
+      res.body.paths['/auth/register-admin'].post.security
+    ).toEqual([{ cookieAuth: [] }, {}]);
+    expect(res.body.components.schemas.RegisterAdminDto.properties).toHaveProperty(
+      'bootstrapSecret'
+    );
     expect(res.body.paths).toHaveProperty('/veiculo/{id}');
     expect(res.body.paths['/veiculo/{id}']).toHaveProperty('get');
     expect(res.body.paths['/veiculo/{id}']).toHaveProperty('put');

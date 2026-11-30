@@ -27,6 +27,7 @@ A aplicação disponibiliza endpoints para monitoramento, gerenciamento de usuá
 |---|---|---|
 | GET | `/health` | Verifica a disponibilidade da API |
 | POST | `/auth/register` | Cadastra um usuário com role `USER` |
+| POST | `/auth/register-admin` | Cadastra um ADMIN autenticado ou inicializa o primeiro ADMIN com segredo de bootstrap |
 | POST | `/auth/login` | Autentica usuário ativo e define o cookie JWT |
 | GET | `/veiculo` | Lista veículos com paginação |
 | POST | `/veiculo` | ADMIN cadastra um veículo |
@@ -61,6 +62,14 @@ Exemplo: `GET /veiculo?pageStart=0&pageSize=10&pageSort=name&pageOrder=ASC`
 
 Usuários com status `INATIVO` não podem fazer login. As rotas que alteram veículos exigem JWT e role ADMIN. Solicitar locação exige JWT e role USER; operações administrativas de status exigem role ADMIN. `createdBy` registra o usuário que criou o documento; `updatedBy` registra o usuário da última alteração, incluindo desativação ou cancelamento.
 
+Para cadastrar o primeiro administrador, configure `ADMIN_BOOTSTRAP_SECRET` no ambiente do servidor com um valor aleatório de pelo menos 32 caracteres. Envie-o como `bootstrapSecret` no corpo de `POST /auth/register-admin`; o segredo só funciona enquanto não houver nenhum ADMIN cadastrado. Depois disso, apenas um ADMIN autenticado pode usar o endpoint; remova o segredo de bootstrap do ambiente. O cadastro não cria uma sessão; o novo administrador deve fazer login normalmente. Mantenha o segredo fora do código e das requisições registradas.
+
+Gere um segredo localmente com Node.js:
+
+```bash
+node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"
+```
+
 ### Exemplo de requisição
 
 `POST /auth/register`
@@ -70,6 +79,17 @@ Usuários com status `INATIVO` não podem fazer login. As rotas que alteram veí
   "name": "João",
   "email": "joao@example.com",
   "password": "senha123"
+}
+```
+
+`POST /auth/register-admin` (primeiro administrador):
+
+```json
+{
+  "name": "Administradora",
+  "email": "admin@example.com",
+  "password": "senha-segura",
+  "bootstrapSecret": "valor-configurado-em-ADMIN_BOOTSTRAP_SECRET"
 }
 ```
 
@@ -99,7 +119,7 @@ Os índices de locações atendem às consultas por usuário e data, veículo/st
 - A recusa administrativa é registrada como `CANCELADA`; não há status `RECUSADA` nem motivo de cancelamento.
 - O sistema não mantém histórico separado das transições de status.
 - O total usa o período previsto; atraso, multa e ajuste por devolução antecipada não são calculados.
-- Não há dashboard administrativa nem gerenciamento de usuários.
+- Não há dashboard administrativa nem listagem ou edição de usuários.
 - `ano` é armazenado como número inteiro; não é `Date`.
 - Campo de imagem não faz parte do modelo atual.
 
@@ -172,6 +192,7 @@ Configure:
 CONNECTSTRING=sua_connection_string
 DB_NAME=nome_do_banco
 PORT=8080
+ADMIN_BOOTSTRAP_SECRET=valor_aleatorio_com_pelo_menos_32_caracteres
 ```
 
 ### Executar em desenvolvimento
