@@ -1,5 +1,5 @@
-import type { Request, Response } from "express";
-import { HealthService } from "./health.service.js";
+import type { Request, Response } from 'express';
+import { HealthService } from './health.service.js';
 
 export class HealthController {
   static getHealth(_req: Request, res: Response): void {

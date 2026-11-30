@@ -1,16 +1,16 @@
-import { json } from "../helpers.js";
+import { json } from '../helpers.js';
 
 export const healthPaths = {
-  "/health": {
+  '/health': {
     get: {
-      tags: ["Health"],
-      summary: "Verifica se a API está no ar",
+      tags: ['Health'],
+      summary: 'Verifica se a API está no ar',
       responses: {
         200: {
-          description: "API funcionando",
+          description: 'API funcionando',
           ...json({
-            type: "object",
-            properties: { status: { type: "string", example: "ok" } },
+            type: 'object',
+            properties: { status: { type: 'string', example: 'ok' } },
           }),
         },
       },

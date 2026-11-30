@@ -1,25 +1,25 @@
-import { json, ref } from "./helpers.js";
+import { json, ref } from './helpers.js';
 
 // Respostas de erro comuns. Use nas rotas com error("NomeDaResposta").
 export const responses = {
   ValidationError: {
-    description: "Body inválido",
-    ...json(ref("ValidationError"), {
+    description: 'Body inválido',
+    ...json(ref('ValidationError'), {
       success: false,
-      message: "Erro de validação",
-      errors: ["E-mail inválido"],
+      message: 'Erro de validação',
+      errors: ['E-mail inválido'],
     }),
   },
   Unauthorized: {
-    description: "Token ausente ou inválido",
-    ...json(ref("ApiError"), { success: false, message: "Token inválido" }),
+    description: 'Token ausente ou inválido',
+    ...json(ref('ApiError'), { success: false, message: 'Token inválido' }),
   },
   Conflict: {
-    description: "Recurso já existe",
-    ...json(ref("ApiError"), { success: false, message: "Usuário já cadastrado!" }),
+    description: 'Recurso já existe',
+    ...json(ref('ApiError'), { success: false, message: 'Usuário já cadastrado!' }),
   },
   InternalError: {
-    description: "Erro interno",
-    ...json(ref("ApiError"), { success: false, message: "Algo deu errado!" }),
+    description: 'Erro interno',
+    ...json(ref('ApiError'), { success: false, message: 'Algo deu errado!' }),
   },
 };

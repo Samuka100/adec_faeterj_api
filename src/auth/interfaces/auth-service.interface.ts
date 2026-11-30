@@ -1,4 +1,4 @@
-import { UserRole } from "../../enum/user-role.enum.js";
+import { UserRole } from '../../enum/user-role.enum.js';
 
 export interface AuthUserData {
   _id: string;

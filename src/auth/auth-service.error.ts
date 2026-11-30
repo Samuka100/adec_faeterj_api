@@ -1,7 +1,7 @@
 export type AuthServiceErrorCode =
-  | "USER_EXISTS"
-  | "USER_NOT_FOUND"
-  | "PASSWORD_MISMATCH";
+  | 'USER_EXISTS'
+  | 'USER_NOT_FOUND'
+  | 'PASSWORD_MISMATCH';
 
 export class AuthServiceError extends Error {
   constructor(
@@ -9,6 +9,6 @@ export class AuthServiceError extends Error {
     message: string
   ) {
     super(message);
-    this.name = "AuthServiceError";
+    this.name = 'AuthServiceError';
   }
 }
