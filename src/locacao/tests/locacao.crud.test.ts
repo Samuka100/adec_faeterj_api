@@ -6,41 +6,27 @@ import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 const {
   findMock,
   findByIdMock,
-  findByIdAndUpdateMock,
+  findOneAndUpdateMock,
   findConflictMock,
   findVehicleByIdMock,
   updateVehicleMock,
-  saveMock,
 } = vi.hoisted(() => ({
   findMock: vi.fn(),
   findByIdMock: vi.fn(),
-  findByIdAndUpdateMock: vi.fn(),
+  findOneAndUpdateMock: vi.fn(),
   findConflictMock: vi.fn(),
   findVehicleByIdMock: vi.fn(),
   updateVehicleMock: vi.fn(),
-  saveMock: vi.fn(),
 }));
 
-vi.mock('../models/locacao.model.js', () => {
-  class MockLocacaoModel {
-    isNew = true;
-
-    constructor(init: object = {}) {
-      Object.assign(this, init);
-    }
-
-    save(options?: unknown) {
-      return saveMock(this, options);
-    }
-
-    static find = findMock;
-    static findById = findByIdMock;
-    static findByIdAndUpdate = findByIdAndUpdateMock;
-    static findOne = findConflictMock;
-  }
-
-  return { LocacaoModel: MockLocacaoModel };
-});
+vi.mock('../models/locacao.model.js', () => ({
+  LocacaoModel: {
+    find: findMock,
+    findById: findByIdMock,
+    findOne: findConflictMock,
+    findOneAndUpdate: findOneAndUpdateMock,
+  },
+}));
 
 vi.mock('../../veiculo/models/veiculo.model.js', () => ({
   VeiculoModel: {
@@ -55,51 +41,50 @@ import { VeiculoStatus } from '../../enum/veiculo-status.enum.js';
 
 const find = findMock;
 const findById = findByIdMock;
-const findByIdAndUpdate = findByIdAndUpdateMock;
+const findOneAndUpdate = findOneAndUpdateMock;
 const findConflict = findConflictMock;
 const findVehicleById = findVehicleByIdMock;
 const updateVehicle = updateVehicleMock;
-const save = saveMock;
 const transaction = vi.spyOn(mongoose.connection, 'transaction');
 const session = { id: 'test-session' } as never;
 const id = '507f1f77bcf86cd799439013';
 const userId = '507f1f77bcf86cd799439011';
+const otherUserId = '507f1f77bcf86cd799439099';
+const adminId = '507f1f77bcf86cd799439098';
 const testSecret = 'locacao-test-secret';
 const previousSecret = process.env.ACCESS_TOKEN_SECRET;
-const token = jwt.sign(
-  { _id: userId, email: 'cliente@example.com', role: 'USER' },
-  testSecret
-);
-const cookie = `token=${token}`;
-const locacaoInput = {
-  veiculoId: '507f1f77bcf86cd799439012',
-  dataRetirada: '2026-01-01T10:00:00.000Z',
-  dataPrevisaoDevolucao: '2026-01-04T10:00:00.000Z',
-  dataDevolucaoReal: '2026-01-02T11:00:00.000Z',
-  valorDiaria: 50,
-  status: 'CONCLUIDA',
+const cookieFor = (id: string, role: string) => {
+  const token = jwt.sign(
+    { _id: id, email: `${role.toLowerCase()}@example.com`, role },
+    testSecret
+  );
+  return `token=${token}`;
 };
+const userCookie = cookieFor(userId, 'USER');
+const otherUserCookie = cookieFor(otherUserId, 'USER');
+const adminCookie = cookieFor(adminId, 'ADMIN');
+const veiculoId = '507f1f77bcf86cd799439012';
 const locacao = {
   _id: id,
   userId,
+  veiculoId,
   createdBy: userId,
   updatedBy: userId,
-  ...locacaoInput,
-  valorTotal: 100,
+  dataRetirada: new Date('2026-01-01T10:00:00.000Z'),
+  dataPrevisaoDevolucao: new Date('2026-01-04T10:00:00.000Z'),
+  valorDiaria: 100,
+  valorTotal: 300,
+  status: LocacaoStatus.PENDENTE,
 };
 
-const makeLocacaoDocument = () => {
-  const document = { ...locacao, isNew: false };
-  return Object.assign(document, {
-    save: (options?: unknown) => save(document, options),
-  });
-};
+const sessionQuery = (result: unknown) => ({
+  session: vi.fn().mockResolvedValue(result),
+});
 
-describe('CRUD /locacao/:id', () => {
+describe('GET /locacao', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     process.env.ACCESS_TOKEN_SECRET = testSecret;
-    transaction.mockImplementation(async (callback) => callback(session));
   });
 
   afterAll(() => {
@@ -110,199 +95,50 @@ describe('CRUD /locacao/:id', () => {
     }
   });
 
-  it('lista as locações', async () => {
+  it('lista apenas as locações do cliente autenticado', async () => {
     find.mockResolvedValue([locacao] as never);
 
     const res = await request(app)
       .get('/locacao')
-      .set('Cookie', cookie);
+      .set('Cookie', userCookie);
 
     expect(res.status).toBe(200);
-    expect(res.body).toMatchObject({
-      success: true,
-      message: 'Locações listadas com sucesso',
-      data: [{ _id: id }],
-    });
-    expect(find).toHaveBeenCalledOnce();
+    expect(res.body.data).toMatchObject([{ _id: id }]);
+    expect(find).toHaveBeenCalledWith({ userId });
   });
 
-  it('consulta uma locação pelo ID', async () => {
+  it('permite que ADMIN liste todas as locações', async () => {
+    find.mockResolvedValue([locacao] as never);
+
+    const res = await request(app)
+      .get('/locacao')
+      .set('Cookie', adminCookie);
+
+    expect(res.status).toBe(200);
+    expect(find).toHaveBeenCalledWith({});
+  });
+
+  it('consulta a própria locação pelo ID', async () => {
     findById.mockResolvedValue(locacao as never);
 
     const res = await request(app)
       .get(`/locacao/${id}`)
-      .set('Cookie', cookie);
+      .set('Cookie', userCookie);
 
     expect(res.status).toBe(200);
-    expect(res.body).toMatchObject({
-      success: true,
-      message: 'Locação encontrada com sucesso',
-      data: { _id: id },
-    });
+    expect(res.body.data).toMatchObject({ _id: id });
     expect(findById).toHaveBeenCalledWith(id);
   });
 
-  it('recalcula o total com a data de devolução real ao atualizar', async () => {
-    findById.mockReturnValue({
-      session: vi.fn().mockResolvedValue(makeLocacaoDocument()),
-    } as never);
-    save.mockResolvedValue(locacao as never);
+  it('não revela locações de outro cliente', async () => {
+    findById.mockResolvedValue(locacao as never);
 
     const res = await request(app)
-      .put(`/locacao/${id}`)
-      .set('Cookie', cookie)
-      .send(locacaoInput);
+      .get(`/locacao/${id}`)
+      .set('Cookie', otherUserCookie);
 
-    expect(res.status).toBe(200);
-    expect(res.body.data.valorTotal).toBe(100);
-    expect(save).toHaveBeenCalledOnce();
-    expect(save.mock.calls[0][1]).toEqual({ session });
-    const [updatedEntity] = save.mock.calls[0];
-    expect(updatedEntity).toMatchObject({
-      ...locacaoInput,
-      dataRetirada: new Date(locacaoInput.dataRetirada),
-      dataPrevisaoDevolucao: new Date(locacaoInput.dataPrevisaoDevolucao),
-      dataDevolucaoReal: new Date(locacaoInput.dataDevolucaoReal),
-      valorTotal: 100,
-      updatedAt: expect.any(Date),
-    });
-    expect(updatedEntity.createdBy.toString()).toBe(userId);
-    expect(updatedEntity.userId.toString()).toBe(userId);
-    expect(updatedEntity.updatedBy.toString()).toBe(userId);
-    expect(transaction).toHaveBeenCalledOnce();
-  });
-
-  it('valida disponibilidade e outros conflitos ao atualizar uma locação ativa', async () => {
-    const pendingInput = {
-      ...locacaoInput,
-      dataDevolucaoReal: undefined,
-      status: LocacaoStatus.PENDENTE,
-    };
-    const conflictQuery = { session: vi.fn().mockResolvedValue(null) };
-    findById.mockReturnValue({
-      session: vi.fn().mockResolvedValue(makeLocacaoDocument()),
-    } as never);
-    findVehicleById.mockReturnValue({
-      session: vi.fn().mockResolvedValue({
-        _id: pendingInput.veiculoId,
-        status: VeiculoStatus.DISPONIVEL,
-      }),
-    });
-    updateVehicle.mockResolvedValue({ matchedCount: 1 });
-    findConflict.mockReturnValue(conflictQuery);
-    save.mockResolvedValue(locacao as never);
-
-    const res = await request(app)
-      .put(`/locacao/${id}`)
-      .set('Cookie', cookie)
-      .send(pendingInput);
-
-    expect(res.status).toBe(200);
-    expect(findConflict).toHaveBeenCalledWith({
-      veiculoId: pendingInput.veiculoId,
-      status: {
-        $in: [
-          LocacaoStatus.PENDENTE,
-          LocacaoStatus.CONFIRMADA,
-          LocacaoStatus.EM_ANDAMENTO,
-        ],
-      },
-      dataRetirada: {
-        $lt: new Date(pendingInput.dataPrevisaoDevolucao),
-      },
-      dataPrevisaoDevolucao: {
-        $gt: new Date(pendingInput.dataRetirada),
-      },
-      _id: { $ne: id },
-    });
-    expect(conflictQuery.session).toHaveBeenCalledWith(session);
-    expect(updateVehicle).toHaveBeenCalledWith(
-      { _id: pendingInput.veiculoId, status: VeiculoStatus.DISPONIVEL },
-      { $inc: { __v: 1 } },
-      { session, timestamps: false }
-    );
-    expect(save).toHaveBeenCalledOnce();
-  });
-
-  it('rejeita atualização ativa quando o período conflita com outra locação', async () => {
-    findById.mockReturnValue({
-      session: vi.fn().mockResolvedValue(makeLocacaoDocument()),
-    } as never);
-    findVehicleById.mockReturnValue({
-      session: vi.fn().mockResolvedValue({
-        _id: locacaoInput.veiculoId,
-        status: VeiculoStatus.DISPONIVEL,
-      }),
-    });
-    updateVehicle.mockResolvedValue({ matchedCount: 1 });
-    findConflict.mockReturnValue({
-      session: vi.fn().mockResolvedValue({ _id: 'outra-locacao' }),
-    });
-
-    const res = await request(app)
-      .put(`/locacao/${id}`)
-      .set('Cookie', cookie)
-      .send({
-        ...locacaoInput,
-        dataDevolucaoReal: undefined,
-        status: LocacaoStatus.PENDENTE,
-      });
-
-    expect(res.status).toBe(409);
-    expect(res.body.message).toBe(
-      'Veículo já possui locação no período informado'
-    );
-    expect(save).not.toHaveBeenCalled();
-  });
-
-  it('cancela uma locação sem removê-la', async () => {
-    findById.mockReturnValue({
-      session: vi.fn().mockResolvedValue({
-        ...locacao,
-        status: 'PENDENTE',
-      }),
-    } as never);
-    findByIdAndUpdate.mockResolvedValue({
-      ...locacao,
-      status: 'CANCELADA',
-      updatedBy: userId,
-    } as never);
-
-    const res = await request(app)
-      .delete(`/locacao/${id}`)
-      .set('Cookie', cookie);
-
-    expect(res.status).toBe(200);
-    expect(res.body).toEqual({
-      success: true,
-      message: 'Locação cancelada com sucesso',
-    });
-    expect(findByIdAndUpdate).toHaveBeenCalledWith(
-      id,
-      { status: 'CANCELADA', updatedBy: userId },
-      { new: true, runValidators: true, session }
-    );
-    expect(transaction).toHaveBeenCalledOnce();
-  });
-
-  it('não permite ao cliente cancelar locação de outra pessoa', async () => {
-    findById.mockReturnValue({
-      session: vi.fn().mockResolvedValue({
-        ...locacao,
-        userId: '507f1f77bcf86cd799439099',
-        status: 'PENDENTE',
-      }),
-    } as never);
-
-    const res = await request(app)
-      .delete(`/locacao/${id}`)
-      .set('Cookie', cookie);
-
-    expect(res.status).toBe(403);
-    expect(res.body.message).toBe(
-      'Usuário não pode cancelar esta locação'
-    );
-    expect(findByIdAndUpdate).not.toHaveBeenCalled();
+    expect(res.status).toBe(404);
+    expect(res.body.message).toBe('Locação não encontrada');
   });
 
   it('retorna 404 para locação inexistente', async () => {
@@ -310,9 +146,173 @@ describe('CRUD /locacao/:id', () => {
 
     const res = await request(app)
       .get(`/locacao/${id}`)
-      .set('Cookie', cookie);
+      .set('Cookie', userCookie);
 
     expect(res.status).toBe(404);
     expect(res.body.message).toBe('Locação não encontrada');
+  });
+});
+
+describe('PATCH /locacao/:id/status', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    process.env.ACCESS_TOKEN_SECRET = testSecret;
+    transaction.mockImplementation(async (callback) => callback(session));
+  });
+
+  it('permite ADMIN confirmar e revalida o período', async () => {
+    findById.mockReturnValue(sessionQuery(locacao) as never);
+    findVehicleById.mockReturnValue(
+      sessionQuery({
+        _id: veiculoId,
+        status: VeiculoStatus.DISPONIVEL,
+        preco: 100,
+      })
+    );
+    updateVehicle.mockResolvedValue({ matchedCount: 1 });
+    findConflict.mockReturnValue(sessionQuery(null));
+    findOneAndUpdate.mockResolvedValue({
+      ...locacao,
+      status: LocacaoStatus.CONFIRMADA,
+    } as never);
+
+    const res = await request(app)
+      .patch(`/locacao/${id}/status`)
+      .set('Cookie', adminCookie)
+      .send({ status: LocacaoStatus.CONFIRMADA });
+
+    expect(res.status).toBe(200);
+    expect(res.body.data.status).toBe(LocacaoStatus.CONFIRMADA);
+    expect(findConflict).toHaveBeenCalledWith({
+      veiculoId,
+      status: {
+        $in: [
+          LocacaoStatus.PENDENTE,
+          LocacaoStatus.CONFIRMADA,
+          LocacaoStatus.EM_ANDAMENTO,
+        ],
+      },
+      dataRetirada: { $lt: locacao.dataPrevisaoDevolucao },
+      dataPrevisaoDevolucao: { $gt: locacao.dataRetirada },
+      _id: { $ne: id },
+    });
+    expect(findOneAndUpdate).toHaveBeenCalledWith(
+      { _id: id, status: LocacaoStatus.PENDENTE },
+      { status: LocacaoStatus.CONFIRMADA, updatedBy: adminId },
+      { new: true, runValidators: true, session }
+    );
+  });
+
+  it('impede cliente de aprovar locação', async () => {
+    findById.mockReturnValue(sessionQuery(locacao) as never);
+
+    const res = await request(app)
+      .patch(`/locacao/${id}/status`)
+      .set('Cookie', userCookie)
+      .send({ status: LocacaoStatus.CONFIRMADA });
+
+    expect(res.status).toBe(403);
+    expect(findOneAndUpdate).not.toHaveBeenCalled();
+  });
+
+  it('exige data de devolução real para concluir', async () => {
+    const res = await request(app)
+      .patch(`/locacao/${id}/status`)
+      .set('Cookie', adminCookie)
+      .send({ status: LocacaoStatus.CONCLUIDA });
+
+    expect(res.status).toBe(400);
+    expect(findById).not.toHaveBeenCalled();
+  });
+
+  it('grava data real ao concluir locação em andamento', async () => {
+    const currentLocacao = {
+      ...locacao,
+      status: LocacaoStatus.EM_ANDAMENTO,
+    };
+    const dataDevolucaoReal = '2026-01-03T10:00:00.000Z';
+    findById.mockReturnValue(sessionQuery(currentLocacao) as never);
+    findOneAndUpdate.mockResolvedValue({
+      ...currentLocacao,
+      status: LocacaoStatus.CONCLUIDA,
+      dataDevolucaoReal: new Date(dataDevolucaoReal),
+    } as never);
+
+    const res = await request(app)
+      .patch(`/locacao/${id}/status`)
+      .set('Cookie', adminCookie)
+      .send({
+        status: LocacaoStatus.CONCLUIDA,
+        dataDevolucaoReal,
+      });
+
+    expect(res.status).toBe(200);
+    expect(findOneAndUpdate).toHaveBeenCalledWith(
+      { _id: id, status: LocacaoStatus.EM_ANDAMENTO },
+      {
+        status: LocacaoStatus.CONCLUIDA,
+        updatedBy: adminId,
+        dataDevolucaoReal: new Date(dataDevolucaoReal),
+      },
+      { new: true, runValidators: true, session }
+    );
+  });
+
+  it('rejeita transição administrativa não permitida', async () => {
+    findById.mockReturnValue(
+      sessionQuery({ ...locacao, status: LocacaoStatus.CONCLUIDA }) as never
+    );
+
+    const res = await request(app)
+      .patch(`/locacao/${id}/status`)
+      .set('Cookie', adminCookie)
+      .send({ status: LocacaoStatus.CONFIRMADA });
+
+    expect(res.status).toBe(409);
+    expect(findOneAndUpdate).not.toHaveBeenCalled();
+  });
+});
+
+describe('DELETE /locacao/:id', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    process.env.ACCESS_TOKEN_SECRET = testSecret;
+    transaction.mockImplementation(async (callback) => callback(session));
+  });
+
+  it('permite ao cliente cancelar a própria locação pendente', async () => {
+    findById.mockReturnValue(sessionQuery(locacao) as never);
+    findOneAndUpdate.mockResolvedValue({
+      ...locacao,
+      status: LocacaoStatus.CANCELADA,
+    } as never);
+
+    const res = await request(app)
+      .delete(`/locacao/${id}`)
+      .set('Cookie', userCookie);
+
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({
+      success: true,
+      message: 'Locação cancelada com sucesso',
+    });
+    expect(findOneAndUpdate).toHaveBeenCalledWith(
+      { _id: id, status: LocacaoStatus.PENDENTE },
+      { status: LocacaoStatus.CANCELADA, updatedBy: userId },
+      { new: true, runValidators: true, session }
+    );
+  });
+
+  it('não permite ao cliente cancelar locação de outra pessoa', async () => {
+    findById.mockReturnValue(
+      sessionQuery({ ...locacao, userId: otherUserId }) as never
+    );
+
+    const res = await request(app)
+      .delete(`/locacao/${id}`)
+      .set('Cookie', userCookie);
+
+    expect(res.status).toBe(403);
+    expect(findOneAndUpdate).not.toHaveBeenCalled();
   });
 });

@@ -54,6 +54,15 @@ const locacaoSchema = new Schema<ILocacaoDocument>(
   { timestamps: true }
 );
 
+locacaoSchema.index({ userId: 1, createdAt: -1 });
+locacaoSchema.index({
+  veiculoId: 1,
+  status: 1,
+  dataRetirada: 1,
+  dataPrevisaoDevolucao: 1,
+});
+locacaoSchema.index({ status: 1, createdAt: -1 });
+
 export const LocacaoModel: Model<ILocacaoDocument> =
   mongoose.models.Locacao ||
-  mongoose.model<ILocacaoDocument>('Locacao', locacaoSchema);
+  mongoose.model<ILocacaoDocument>('Locacao', locacaoSchema, 'locacoes');

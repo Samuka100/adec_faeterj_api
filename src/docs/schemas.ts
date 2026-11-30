@@ -3,6 +3,7 @@ import { validationMetadatasToSchemas } from 'class-validator-jsonschema';
 import { UserRole } from '../enum/user-role.enum.js';
 import { LocacaoStatus } from '../enum/locacao-status.enum.js';
 import { VeiculoStatus } from '../enum/veiculo-status.enum.js';
+import '../locacao/dto/update-locacao-status.dto.js';
 import '../veiculo/dto/create-veiculo.dto.js';
 import '../veiculo/dto/list-veiculo-query.dto.js';
 import '../locacao/dto/create-locacao.dto.js';

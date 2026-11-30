@@ -172,4 +172,18 @@ describe('POST /veiculo', () => {
     expect(res.status).toBe(401);
     expect(save).not.toHaveBeenCalled();
   });
+
+  it('impede USER de cadastrar veículos', async () => {
+    const userToken = jwt.sign(
+      { _id: userId, email: 'user@example.com', role: 'USER' },
+      testSecret
+    );
+    const res = await request(app)
+      .post('/veiculo')
+      .set('Cookie', `token=${userToken}`)
+      .send(veiculo);
+
+    expect(res.status).toBe(403);
+    expect(save).not.toHaveBeenCalled();
+  });
 });

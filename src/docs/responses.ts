@@ -25,7 +25,7 @@ export const responses = {
     description: 'Usuário sem permissão para executar a ação',
     ...json(ref('ApiError'), {
       success: false,
-      message: 'Usuário não pode cancelar esta locação',
+      message: 'Usuário sem permissão para executar esta ação',
     }),
   },
   Conflict: {
