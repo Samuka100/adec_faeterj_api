@@ -8,6 +8,7 @@ vi.mock('../models/user.model.js', () => ({
 
 import { app } from '../../app.js';
 import { UserModel } from '../models/user.model.js';
+import { StatusRegisterEnum } from '../../enum/status-register.enum.js';
 
 const findOne = vi.mocked(UserModel.findOne);
 
@@ -26,6 +27,7 @@ describe('POST /auth/login', () => {
       email: 'samuel@email.com',
       password: passwordHash,
       role: 'USER',
+      status: StatusRegisterEnum.ATIVO,
     };
     const select = vi.fn().mockResolvedValue(user);
     findOne.mockReturnValue({ select } as never);
@@ -48,6 +50,7 @@ describe('POST /auth/login', () => {
       email: 'samuel@email.com',
       password: passwordHash,
       role: 'USER',
+      status: StatusRegisterEnum.ATIVO,
     };
     const select = vi.fn().mockResolvedValue(user);
     findOne.mockReturnValue({ select } as never);
@@ -70,5 +73,27 @@ describe('POST /auth/login', () => {
     expect(findOne).toHaveBeenCalledWith({ email: 'samuel@email.com' });
     expect(select).toHaveBeenCalledWith('+password');
     expect(response.headers['set-cookie']?.[0]).toContain('token=');
+  });
+
+  it('impede login de usuário inativo', async () => {
+    const passwordHash = await bcryptjs.hash('senha-correta', 10);
+    const user = {
+      _id: { toString: () => 'abc123' },
+      name: 'Samuel',
+      email: 'samuel@email.com',
+      password: passwordHash,
+      role: 'USER',
+      status: StatusRegisterEnum.INATIVO,
+    };
+    const select = vi.fn().mockResolvedValue(user);
+    findOne.mockReturnValue({ select } as never);
+
+    const response = await request(app)
+      .post('/auth/login')
+      .send({ email: 'samuel@email.com', password: 'senha-correta' });
+
+    expect(response.status).toBe(401);
+    expect(response.body.message).toBe('Email ou senha inválidos!');
+    expect(response.headers['set-cookie']).toBeUndefined();
   });
 });

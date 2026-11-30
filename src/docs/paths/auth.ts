@@ -21,7 +21,7 @@ export const authPaths = {
       tags: ['Auth'],
       summary: 'Autentica um usuário',
       description:
-        'Valida as credenciais e devolve o token JWT no cookie `token` (httpOnly).',
+        'Valida as credenciais, impede login de usuários inativos e devolve o token JWT no cookie `token` (httpOnly).',
       ...body('LoginDto'),
       responses: {
         200: success('Login realizado', ref('User')),

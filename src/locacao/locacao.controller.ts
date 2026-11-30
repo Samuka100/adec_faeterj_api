@@ -2,6 +2,7 @@ import type { Request, Response } from 'express';
 import type { ApiResponse } from '../common/interfaces/api-response.interface.js';
 import type { ILocacaoDocument } from './interfaces/locacao-model.interface.js';
 import { CreateLocacaoDto } from './dto/create-locacao.dto.js';
+import { UpdateLocacaoStatusDto } from './dto/update-locacao-status.dto.js';
 import { LocacaoService } from './locacao.service.js';
 import { LocacaoServiceError } from './locacao-service.error.js';
 
@@ -39,10 +40,10 @@ export class LocacaoController {
   }
 
   static async list(
-    _req: Request,
+    req: Request,
     res: Response<ApiResponse<ILocacaoDocument[]>>
   ): Promise<void> {
-    const locacoes = await LocacaoService.list();
+    const locacoes = await LocacaoService.list(req.userId!, req.userRole!);
 
     res.status(200).json({
       success: true,
@@ -56,7 +57,11 @@ export class LocacaoController {
     res: Response<ApiResponse<ILocacaoDocument>>
   ): Promise<void> {
     try {
-      const locacao = await LocacaoService.getById(req.params.id);
+      const locacao = await LocacaoService.getById(
+        req.params.id,
+        req.userId!,
+        req.userRole!
+      );
 
       res.status(200).json({
         success: true,
@@ -73,20 +78,21 @@ export class LocacaoController {
     }
   }
 
-  static async update(
-    req: Request<{ id: string }, unknown, CreateLocacaoDto>,
+  static async updateStatus(
+    req: Request<{ id: string }, unknown, UpdateLocacaoStatusDto>,
     res: Response<ApiResponse<ILocacaoDocument>>
   ): Promise<void> {
     try {
-      const locacao = await LocacaoService.update(
+      const locacao = await LocacaoService.updateStatus(
         req.params.id,
         req.body,
-        req.userId!
+        req.userId!,
+        req.userRole!
       );
 
       res.status(200).json({
         success: true,
-        message: 'Locação atualizada com sucesso',
+        message: 'Status da locação atualizado com sucesso',
         data: locacao,
       });
     } catch (error) {

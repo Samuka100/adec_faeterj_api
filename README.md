@@ -26,20 +26,32 @@ A aplicação disponibiliza endpoints para monitoramento, gerenciamento de usuá
 | Método | Endpoint | Descrição |
 |---|---|---|
 | GET | `/health` | Verifica a disponibilidade da API |
-| GET | `/users` | Consulta os usuários cadastrados |
-| POST | `/users` | Cadastra um novo usuário |
+| POST | `/auth/register` | Cadastra um usuário com role `USER` |
+| POST | `/auth/login` | Autentica usuário ativo e define o cookie JWT |
 | GET | `/veiculo` | Lista veículos com paginação |
-| POST | `/veiculo` | Cadastra um veículo |
+| POST | `/veiculo` | ADMIN cadastra um veículo |
 | GET | `/veiculo/:id` | Consulta um veículo pelo ID |
-| PUT | `/veiculo/:id` | Atualiza todos os dados de um veículo |
-| DELETE | `/veiculo/:id` | Desativa um veículo (`INATIVO`) |
-| GET | `/locacao` | Lista as locações cadastradas |
-| POST | `/locacao` | Cadastra uma locação |
-| GET | `/locacao/:id` | Consulta uma locação pelo ID |
-| PUT | `/locacao/:id` | Atualiza todos os dados de uma locação |
-| DELETE | `/locacao/:id` | Cancela uma locação sem removê-la |
+| PUT | `/veiculo/:id` | ADMIN atualiza os dados de um veículo |
+| DELETE | `/veiculo/:id` | ADMIN desativa um veículo (`INATIVO`) |
+| GET | `/locacao` | USER lista as próprias locações; ADMIN lista todas |
+| POST | `/locacao` | USER solicita uma locação |
+| GET | `/locacao/:id` | Consulta uma locação própria ou, como ADMIN, qualquer locação |
+| PATCH | `/locacao/:id/status` | ADMIN conduz as transições; USER pode cancelar a própria pendente |
+| DELETE | `/locacao/:id` | Cancela a própria pendente (USER) ou pendente/confirmada (ADMIN) |
 
-Na criação, `userId` é obtido do JWT no cookie de autenticação e não deve ser enviado no corpo da requisição. O total da locação é calculado pela API: cada período iniciado de 24 horas conta como uma diária. Quando informada, a data de devolução real é usada no cálculo; caso contrário, usa-se a previsão de devolução. O campo `valorTotal` também não deve ser enviado no corpo da requisição.
+### Ciclo de vida da locação
+
+| Estado atual | Próximo estado | Quem pode executar | Regra |
+|---|---|---|---|
+| `PENDENTE` | `CONFIRMADA` | ADMIN | Revalida veículo e conflitos de período |
+| `PENDENTE` | `CANCELADA` | Dono (USER) ou ADMIN | Libera o período |
+| `CONFIRMADA` | `EM_ANDAMENTO` | ADMIN | Registra a retirada |
+| `CONFIRMADA` | `CANCELADA` | ADMIN | Cancela a locação |
+| `EM_ANDAMENTO` | `CONCLUIDA` | ADMIN | Exige `dataDevolucaoReal` |
+
+`PENDENTE`, `CONFIRMADA` e `EM_ANDAMENTO` bloqueiam períodos sobrepostos. Transições não listadas são rejeitadas. Clientes só consultam as próprias locações; ADMIN pode consultar todas.
+
+Na criação, `userId`, `status` (`PENDENTE`) e `valorDiaria` (preço atual do veículo) são definidos pela API e não devem ser enviados no corpo. O total é calculado sobre o período previsto: `valorDiaria × max(1, ceil(duração em horas / 24))`. A data real de devolução não recalcula esse total. `valorTotal` também não deve ser enviado pelo cliente.
 
 Veículos possuem status `DISPONIVEL`, `INDISPONIVEL` ou `INATIVO`. O endpoint DELETE desativa o veículo sem removê-lo do banco, preservando referências existentes em locações.
 
@@ -47,18 +59,60 @@ Para listar veículos, informe `pageStart` (índice começando em zero) e `pageS
 
 Exemplo: `GET /veiculo?pageStart=0&pageSize=10&pageSort=name&pageOrder=ASC`
 
-As rotas que alteram veículos ou locações exigem JWT. `createdBy` registra o usuário que criou o documento; `updatedBy` registra o usuário da última alteração, incluindo desativação ou cancelamento.
+Usuários com status `INATIVO` não podem fazer login. As rotas que alteram veículos exigem JWT e role ADMIN. Solicitar locação exige JWT e role USER; operações administrativas de status exigem role ADMIN. `createdBy` registra o usuário que criou o documento; `updatedBy` registra o usuário da última alteração, incluindo desativação ou cancelamento.
 
 ### Exemplo de requisição
 
-`POST /users`
+`POST /auth/register`
 
 ```json
 {
   "name": "João",
+  "email": "joao@example.com",
   "password": "senha123"
 }
 ```
+
+`POST /locacao`
+
+```json
+{
+  "veiculoId": "507f1f77bcf86cd799439012",
+  "dataRetirada": "2026-12-10T10:00:00.000Z",
+  "dataPrevisaoDevolucao": "2026-12-12T10:00:00.000Z"
+}
+```
+
+Para concluir a locação, ADMIN envia em `PATCH /locacao/:id/status`:
+
+```json
+{
+  "status": "CONCLUIDA",
+  "dataDevolucaoReal": "2026-12-12T09:30:00.000Z"
+}
+```
+
+Os índices de locações atendem às consultas por usuário e data, veículo/status/período e status/data. O modelo de veículo mantém `ano` como número inteiro.
+
+### Limitações atuais
+
+- A recusa administrativa é registrada como `CANCELADA`; não há status `RECUSADA` nem motivo de cancelamento.
+- O sistema não mantém histórico separado das transições de status.
+- O total usa o período previsto; atraso, multa e ajuste por devolução antecipada não são calculados.
+- Não há dashboard administrativa nem gerenciamento de usuários.
+- `ano` é armazenado como número inteiro; não é `Date`.
+- Campo de imagem não faz parte do modelo atual.
+
+### Rastreabilidade no código
+
+| Comportamento | Evidência |
+|---|---|
+| Login bloqueia usuários inativos | [`auth.service.ts`](src/auth/auth.service.ts), [`user.model.ts`](src/auth/models/user.model.ts) |
+| Roles `USER` e `ADMIN` e proteção das rotas | [`user-role.enum.ts`](src/enum/user-role.enum.ts), [`role-required.middleware.ts`](src/middleware/role-required.middleware.ts), [`veiculo.route.ts`](src/veiculo/routes/veiculo.route.ts) |
+| Status, desativação lógica e campos do veículo | [`veiculo.model.ts`](src/veiculo/models/veiculo.model.ts), [`veiculo.service.ts`](src/veiculo/veiculo.service.ts) |
+| Criação, acesso por proprietário e transições da locação | [`create-locacao.dto.ts`](src/locacao/dto/create-locacao.dto.ts), [`update-locacao-status.dto.ts`](src/locacao/dto/update-locacao-status.dto.ts), [`locacao.service.ts`](src/locacao/locacao.service.ts), [`locacao.route.ts`](src/locacao/routes/locacao.route.ts) |
+| Índices de consulta | [`locacao.model.ts`](src/locacao/models/locacao.model.ts), [`veiculo.model.ts`](src/veiculo/models/veiculo.model.ts) |
+| Contratos OpenAPI | [`locacao.ts`](src/docs/paths/locacao.ts), [`veiculo.ts`](src/docs/paths/veiculo.ts) |
 
 ## Documentação da API (Swagger)
 

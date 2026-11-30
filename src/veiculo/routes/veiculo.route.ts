@@ -1,5 +1,7 @@
 import { Router } from 'express';
 import tokenRequired from '../../middleware/token-required.middleware.js';
+import { roleRequired } from '../../middleware/role-required.middleware.js';
+import { UserRole } from '../../enum/user-role.enum.js';
 import { VeiculoController } from '../veiculo.controller.js';
 import { validateDto } from '../../middleware/validate-dto.middleware.js';
 import { validateQueryDto } from '../../middleware/validate-query-dto.middleware.js';
@@ -12,15 +14,22 @@ const router: Router = Router()
   .post(
     '/',
     tokenRequired,
+    roleRequired(UserRole.ADMIN),
     validateDto(CreateVeiculoDto),
     VeiculoController.create
   )
   .put(
     '/:id',
     tokenRequired,
+    roleRequired(UserRole.ADMIN),
     validateDto(CreateVeiculoDto),
     VeiculoController.update
   )
-  .delete('/:id', tokenRequired, VeiculoController.delete);
+  .delete(
+    '/:id',
+    tokenRequired,
+    roleRequired(UserRole.ADMIN),
+    VeiculoController.delete
+  );
 
 export default router;

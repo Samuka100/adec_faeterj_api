@@ -2,13 +2,8 @@ import { Type } from 'class-transformer';
 import { Types } from 'mongoose';
 import {
   IsDate,
-  IsEnum,
   IsMongoId,
-  IsNumber,
-  IsOptional,
-  Min,
 } from 'class-validator';
-import { LocacaoStatus } from '../../enum/locacao-status.enum.js';
 import type { ILocacaoDocument } from '../interfaces/locacao-model.interface.js';
 import { LocacaoModel } from '../models/locacao.model.js';
 
@@ -23,19 +18,6 @@ export class CreateLocacaoDto {
   @Type(() => Date)
   @IsDate({ message: 'Data prevista de devolução inválida' })
   dataPrevisaoDevolucao: Date;
-
-  @IsOptional()
-  @Type(() => Date)
-  @IsDate({ message: 'Data de devolução real inválida' })
-  dataDevolucaoReal?: Date;
-
-  @Type(() => Number)
-  @IsNumber({}, { message: 'Valor da diária deve ser um número' })
-  @Min(0, { message: 'Valor da diária não pode ser negativo' })
-  valorDiaria: number;
-
-  @IsEnum(LocacaoStatus, { message: 'Status de locação inválido' })
-  status: LocacaoStatus;
 
   constructor(init?: Partial<CreateLocacaoDto>) {
     Object.assign(this, init);

@@ -54,13 +54,15 @@ const userId = '507f1f77bcf86cd799439011';
 const testSecret = 'locacao-test-secret';
 const previousSecret = process.env.ACCESS_TOKEN_SECRET;
 const veiculoId = '507f1f77bcf86cd799439012';
-const veiculo = { _id: veiculoId, status: VeiculoStatus.DISPONIVEL };
+const veiculo = {
+  _id: veiculoId,
+  status: VeiculoStatus.DISPONIVEL,
+  preco: 100,
+};
 const locacaoInput = {
   veiculoId,
   dataRetirada: '2026-01-01T10:00:00.000Z',
   dataPrevisaoDevolucao: '2026-01-03T11:00:00.000Z',
-  valorDiaria: 100,
-  status: 'PENDENTE',
 };
 
 const createRequest = (body: object) => {
@@ -104,6 +106,8 @@ describe('POST /locacao', () => {
       userId,
       createdBy: userId,
       updatedBy: userId,
+      valorDiaria: veiculo.preco,
+      status: LocacaoStatus.PENDENTE,
       valorTotal: 300,
     } as never);
 
@@ -141,6 +145,8 @@ describe('POST /locacao', () => {
       ...locacaoInput,
       dataRetirada: new Date(locacaoInput.dataRetirada),
       dataPrevisaoDevolucao: new Date(locacaoInput.dataPrevisaoDevolucao),
+      valorDiaria: veiculo.preco,
+      status: LocacaoStatus.PENDENTE,
       valorTotal: 300,
       createdAt: expect.any(Date),
       updatedAt: expect.any(Date),
@@ -152,6 +158,18 @@ describe('POST /locacao', () => {
 
   it('rejeita valorTotal enviado pelo cliente', async () => {
     const res = await createRequest({ ...locacaoInput, valorTotal: 100 });
+
+    expect(res.status).toBe(400);
+    expect(res.body.message).toBe('Erro de validação');
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  it('não permite que o cliente determine o status ou a diária', async () => {
+    const res = await createRequest({
+      ...locacaoInput,
+      valorDiaria: 1,
+      status: LocacaoStatus.CONFIRMADA,
+    });
 
     expect(res.status).toBe(400);
     expect(res.body.message).toBe('Erro de validação');

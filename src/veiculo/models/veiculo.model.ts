@@ -60,5 +60,7 @@ const veiculoSchema = new Schema<IVeiculoDocument>(
   { timestamps: true }
 );
 
+veiculoSchema.index({ status: 1 });
+
 export const VeiculoModel: Model<IVeiculoDocument> =
   mongoose.models.Veiculo || mongoose.model<IVeiculoDocument>('Veiculo', veiculoSchema);

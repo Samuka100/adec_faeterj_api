@@ -1,11 +1,13 @@
 import mongoose, { type ClientSession } from 'mongoose';
 import type { CreateLocacaoDto } from './dto/create-locacao.dto.js';
+import type { UpdateLocacaoStatusDto } from './dto/update-locacao-status.dto.js';
 import type { ILocacaoDocument } from './interfaces/locacao-model.interface.js';
 import { LocacaoModel } from './models/locacao.model.js';
 import { LocacaoServiceError } from './locacao-service.error.js';
 import { LocacaoStatus } from '../enum/locacao-status.enum.js';
 import { UserRole } from '../enum/user-role.enum.js';
 import { VeiculoStatus } from '../enum/veiculo-status.enum.js';
+import type { IVeiculoDocument } from '../veiculo/interfaces/veiculo-model.interface.js';
 import { VeiculoModel } from '../veiculo/models/veiculo.model.js';
 
 const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000;
@@ -23,20 +25,31 @@ export class LocacaoService {
     this.validatePeriod(input);
 
     return mongoose.connection.transaction(async (session) => {
-      await this.validateAvailability(input, session);
+      const veiculo = await this.validateAvailability(input, session);
 
       const locacao = input.asEntity(new Date(), userId);
-      locacao.valorTotal = this.calculateTotal(input);
+      locacao.valorDiaria = veiculo.preco;
+      locacao.valorTotal = this.calculateTotal(input, veiculo.preco);
+      locacao.status = LocacaoStatus.PENDENTE;
 
       return locacao.save({ session });
     });
   }
 
-  static async list(): Promise<ILocacaoDocument[]> {
-    return LocacaoModel.find();
+  static async list(
+    userId: string,
+    userRole: UserRole
+  ): Promise<ILocacaoDocument[]> {
+    return LocacaoModel.find(
+      userRole === UserRole.ADMIN ? {} : { userId }
+    );
   }
 
-  static async getById(id: string): Promise<ILocacaoDocument> {
+  static async getById(
+    id: string,
+    userId: string,
+    userRole: UserRole
+  ): Promise<ILocacaoDocument> {
     this.validateId(id);
 
     const locacao = await LocacaoModel.findById(id);
@@ -44,31 +57,121 @@ export class LocacaoService {
       throw new LocacaoServiceError('Locação não encontrada', 404);
     }
 
+    if (
+      userRole !== UserRole.ADMIN &&
+      locacao.userId.toString() !== userId
+    ) {
+      throw new LocacaoServiceError('Locação não encontrada', 404);
+    }
+
     return locacao;
   }
 
-  static async update(
+  static async updateStatus(
     id: string,
-    input: CreateLocacaoDto,
-    userId: string
+    input: UpdateLocacaoStatusDto,
+    userId: string,
+    userRole: UserRole
   ): Promise<ILocacaoDocument> {
     this.validateId(id);
-    this.validatePeriod(input);
+
+    if (
+      input.status !== LocacaoStatus.CONCLUIDA &&
+      input.dataDevolucaoReal !== undefined
+    ) {
+      throw new LocacaoServiceError(
+        'Data real de devolução só pode ser informada ao concluir a locação',
+        400
+      );
+    }
+
+    if (
+      input.status === LocacaoStatus.CONCLUIDA &&
+      input.dataDevolucaoReal === undefined
+    ) {
+      throw new LocacaoServiceError(
+        'Data real de devolução é obrigatória para concluir',
+        400
+      );
+    }
 
     return mongoose.connection.transaction(async (session) => {
-      const locacao = await LocacaoModel.findById(id).session(session);
-      if (!locacao) {
+      const currentLocacao = await LocacaoModel.findById(id).session(session);
+      if (!currentLocacao) {
         throw new LocacaoServiceError('Locação não encontrada', 404);
       }
 
-      if (BLOCKING_LOCACAO_STATUSES.includes(input.status)) {
-        await this.validateAvailability(input, session, id);
+      const isOwner = currentLocacao.userId.toString() === userId;
+      const isAdmin = userRole === UserRole.ADMIN;
+      const isOwnerCancellation =
+        userRole === UserRole.USER &&
+        isOwner &&
+        currentLocacao.status === LocacaoStatus.PENDENTE &&
+        input.status === LocacaoStatus.CANCELADA;
+
+      if (!isAdmin && !isOwnerCancellation) {
+        throw new LocacaoServiceError(
+          'Usuário não pode alterar esta locação',
+          403
+        );
       }
 
-      const updatedLocacao = input.asEntity(new Date(), userId, locacao);
-      updatedLocacao.valorTotal = this.calculateTotal(input);
+      if (
+        isAdmin &&
+        !this.allowedAdminTransitions[currentLocacao.status].includes(
+          input.status
+        )
+      ) {
+        throw new LocacaoServiceError(
+          'Transição de status de locação inválida',
+          409
+        );
+      }
 
-      return updatedLocacao.save({ session });
+      if (input.status === LocacaoStatus.CONFIRMADA) {
+        await this.validateAvailability(
+          {
+            veiculoId: currentLocacao.veiculoId.toString(),
+            dataRetirada: currentLocacao.dataRetirada,
+            dataPrevisaoDevolucao: currentLocacao.dataPrevisaoDevolucao,
+          },
+          session,
+          id
+        );
+      }
+
+      if (
+        input.status === LocacaoStatus.CONCLUIDA &&
+        input.dataDevolucaoReal !== undefined &&
+        input.dataDevolucaoReal <= currentLocacao.dataRetirada
+      ) {
+        throw new LocacaoServiceError(
+          'A devolução real deve ser posterior à retirada',
+          400
+        );
+      }
+
+      const update = {
+        status: input.status,
+        updatedBy: userId,
+        ...(input.status === LocacaoStatus.CONCLUIDA
+          ? { dataDevolucaoReal: input.dataDevolucaoReal }
+          : {}),
+      };
+      const locacao = await LocacaoModel.findOneAndUpdate(
+        { _id: id, status: currentLocacao.status },
+        update,
+        { new: true, runValidators: true, session }
+      );
+
+      if (!locacao) {
+        throw new LocacaoServiceError(
+          'O status da locação foi alterado por outra operação',
+          409
+        );
+      }
+
+      return locacao;
     });
   }
 
@@ -77,47 +180,22 @@ export class LocacaoService {
     userId: string,
     userRole: UserRole
   ): Promise<ILocacaoDocument> {
-    this.validateId(id);
-
-    return mongoose.connection.transaction(async (session) => {
-      const currentLocacao = await LocacaoModel.findById(id).session(session);
-      if (!currentLocacao) {
-        throw new LocacaoServiceError('Locação não encontrada', 404);
-      }
-
-      const isAdmin = userRole === UserRole.ADMIN;
-      const isOwner =
-        currentLocacao.userId.toString() === userId;
-      const canCancel =
-        (currentLocacao.status === LocacaoStatus.PENDENTE &&
-          (isAdmin || isOwner)) ||
-        (currentLocacao.status === LocacaoStatus.CONFIRMADA && isAdmin);
-
-      if (!canCancel) {
-        throw new LocacaoServiceError(
-          'Usuário não pode cancelar esta locação',
-          403
-        );
-      }
-
-      const locacao = await LocacaoModel.findByIdAndUpdate(
-        id,
-        { status: LocacaoStatus.CANCELADA, updatedBy: userId },
-        { new: true, runValidators: true, session }
-      );
-      if (!locacao) {
-        throw new LocacaoServiceError('Locação não encontrada', 404);
-      }
-
-      return locacao;
-    });
+    return this.updateStatus(
+      id,
+      { status: LocacaoStatus.CANCELADA },
+      userId,
+      userRole
+    );
   }
 
   private static async validateAvailability(
-    input: CreateLocacaoDto,
+    input: Pick<
+      CreateLocacaoDto,
+      'veiculoId' | 'dataRetirada' | 'dataPrevisaoDevolucao'
+    >,
     session: ClientSession,
     excludeLocacaoId?: string
-  ): Promise<void> {
+  ): Promise<IVeiculoDocument> {
     const veiculo = await VeiculoModel.findById(input.veiculoId).session(
       session
     );
@@ -159,30 +237,42 @@ export class LocacaoService {
         409
       );
     }
+
+    return veiculo;
   }
 
-  private static calculateTotal(input: CreateLocacaoDto): number {
-    const dataFim = input.dataDevolucaoReal ?? input.dataPrevisaoDevolucao;
+  private static calculateTotal(
+    input: Pick<CreateLocacaoDto, 'dataRetirada' | 'dataPrevisaoDevolucao'>,
+    valorDiaria: number
+  ): number {
     const duracaoEmDias =
-      (dataFim.getTime() - input.dataRetirada.getTime()) /
+      (input.dataPrevisaoDevolucao.getTime() - input.dataRetirada.getTime()) /
       MILLISECONDS_PER_DAY;
 
-    return input.valorDiaria * Math.ceil(duracaoEmDias);
+    return valorDiaria * Math.max(1, Math.ceil(duracaoEmDias));
   }
+
+  private static readonly allowedAdminTransitions: Record<
+    LocacaoStatus,
+    LocacaoStatus[]
+  > = {
+    [LocacaoStatus.PENDENTE]: [
+      LocacaoStatus.CONFIRMADA,
+      LocacaoStatus.CANCELADA,
+    ],
+    [LocacaoStatus.CONFIRMADA]: [
+      LocacaoStatus.EM_ANDAMENTO,
+      LocacaoStatus.CANCELADA,
+    ],
+    [LocacaoStatus.EM_ANDAMENTO]: [LocacaoStatus.CONCLUIDA],
+    [LocacaoStatus.CONCLUIDA]: [],
+    [LocacaoStatus.CANCELADA]: [],
+  };
 
   private static validatePeriod(input: CreateLocacaoDto): void {
     if (input.dataPrevisaoDevolucao <= input.dataRetirada) {
       throw new LocacaoServiceError(
         'A previsão de devolução deve ser posterior à retirada'
-      );
-    }
-
-    if (
-      input.dataDevolucaoReal &&
-      input.dataDevolucaoReal <= input.dataRetirada
-    ) {
-      throw new LocacaoServiceError(
-        'A devolução real deve ser posterior à retirada'
       );
     }
   }

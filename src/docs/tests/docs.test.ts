@@ -16,14 +16,24 @@ describe('Swagger', () => {
     expect(res.body.paths['/veiculo/{id}']).toHaveProperty('delete');
     expect(res.body.paths).toHaveProperty('/locacao');
     expect(res.body.paths['/locacao/{id}']).toHaveProperty('get');
-    expect(res.body.paths['/locacao/{id}']).toHaveProperty('put');
     expect(res.body.paths['/locacao/{id}']).toHaveProperty('delete');
+    expect(res.body.paths).toHaveProperty('/locacao/{id}/status');
+    expect(res.body.paths['/locacao/{id}/status']).toHaveProperty('patch');
     expect(res.body.components.schemas).toHaveProperty('CreateVeiculoDto');
     expect(res.body.components.schemas).toHaveProperty('Veiculo');
     expect(res.body.components.schemas).toHaveProperty('CreateLocacaoDto');
+    expect(res.body.components.schemas).toHaveProperty(
+      'UpdateLocacaoStatusDto'
+    );
     expect(res.body.components.schemas).toHaveProperty('Locacao');
     expect(res.body.components.schemas.CreateLocacaoDto.properties).not.toHaveProperty(
       'userId'
+    );
+    expect(res.body.components.schemas.CreateLocacaoDto.properties).not.toHaveProperty(
+      'status'
+    );
+    expect(res.body.components.schemas.CreateLocacaoDto.properties).not.toHaveProperty(
+      'valorDiaria'
     );
     expect(res.body.paths['/locacao'].post.security).toEqual([
       { cookieAuth: [] },
