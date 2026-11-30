@@ -5,15 +5,20 @@ import { CreateLocacaoDto } from '../dto/create-locacao.dto.js';
 import { LocacaoController } from '../locacao.controller.js';
 
 const router: Router = Router()
-  .get('/', LocacaoController.list)
-  .get('/:id', LocacaoController.getById)
+  .get('/', tokenRequired, LocacaoController.list)
+  .get('/:id', tokenRequired, LocacaoController.getById)
   .post(
     '/',
     tokenRequired,
     validateDto(CreateLocacaoDto),
     LocacaoController.create
   )
-  .put('/:id', validateDto(CreateLocacaoDto), LocacaoController.update)
-  .delete('/:id', LocacaoController.delete);
+  .put(
+    '/:id',
+    tokenRequired,
+    validateDto(CreateLocacaoDto),
+    LocacaoController.update
+  )
+  .delete('/:id', tokenRequired, LocacaoController.delete);
 
 export default router;

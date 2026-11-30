@@ -1,0 +1,5 @@
+export enum VeiculoStatus {
+  DISPONIVEL = 'DISPONIVEL',
+  INDISPONIVEL = 'INDISPONIVEL',
+  INATIVO = 'INATIVO',
+}

@@ -28,18 +28,26 @@ A aplicação disponibiliza endpoints para monitoramento, gerenciamento de usuá
 | GET | `/health` | Verifica a disponibilidade da API |
 | GET | `/users` | Consulta os usuários cadastrados |
 | POST | `/users` | Cadastra um novo usuário |
-| GET | `/veiculo` | Lista os veículos cadastrados |
+| GET | `/veiculo` | Lista veículos com paginação |
 | POST | `/veiculo` | Cadastra um veículo |
 | GET | `/veiculo/:id` | Consulta um veículo pelo ID |
 | PUT | `/veiculo/:id` | Atualiza todos os dados de um veículo |
-| DELETE | `/veiculo/:id` | Exclui um veículo |
+| DELETE | `/veiculo/:id` | Desativa um veículo (`INATIVO`) |
 | GET | `/locacao` | Lista as locações cadastradas |
 | POST | `/locacao` | Cadastra uma locação |
 | GET | `/locacao/:id` | Consulta uma locação pelo ID |
 | PUT | `/locacao/:id` | Atualiza todos os dados de uma locação |
-| DELETE | `/locacao/:id` | Exclui uma locação |
+| DELETE | `/locacao/:id` | Cancela uma locação sem removê-la |
 
 Na criação, `userId` é obtido do JWT no cookie de autenticação e não deve ser enviado no corpo da requisição. O total da locação é calculado pela API: cada período iniciado de 24 horas conta como uma diária. Quando informada, a data de devolução real é usada no cálculo; caso contrário, usa-se a previsão de devolução. O campo `valorTotal` também não deve ser enviado no corpo da requisição.
+
+Veículos possuem status `DISPONIVEL`, `INDISPONIVEL` ou `INATIVO`. O endpoint DELETE desativa o veículo sem removê-lo do banco, preservando referências existentes em locações.
+
+Para listar veículos, informe `pageStart` (índice começando em zero) e `pageSize` (de 5 a 100). A resposta contém os veículos da página e os metadados de paginação. Opcionalmente, use `pageSort` e `pageOrder` para ordenar pelos campos permitidos.
+
+Exemplo: `GET /veiculo?pageStart=0&pageSize=10&pageSort=name&pageOrder=ASC`
+
+As rotas que alteram veículos ou locações exigem JWT. `createdBy` registra o usuário que criou o documento; `updatedBy` registra o usuário da última alteração, incluindo desativação ou cancelamento.
 
 ### Exemplo de requisição
 

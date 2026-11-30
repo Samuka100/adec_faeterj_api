@@ -1,5 +1,6 @@
 import mongoose, { Model, Schema } from 'mongoose';
 import { IVeiculoDocument } from '../interfaces/veiculo-model.interface.js';
+import { VeiculoStatus } from '../../enum/veiculo-status.enum.js';
 
 const veiculoSchema = new Schema<IVeiculoDocument>(
   {
@@ -15,7 +16,7 @@ const veiculoSchema = new Schema<IVeiculoDocument>(
       trim: true,
     },
     ano: {
-      type: Date,
+      type: Number,
       required: [true, 'Ano é obrigatório'],
     },
     cor: {
@@ -38,6 +39,22 @@ const veiculoSchema = new Schema<IVeiculoDocument>(
     preco: {
       type: Number,
       required: [true, 'Preço é obrigatório'],
+    },
+    status: {
+      type: String,
+      enum: Object.values(VeiculoStatus),
+      default: VeiculoStatus.DISPONIVEL,
+      required: true,
+    },
+    createdBy: {
+      type: Schema.Types.ObjectId,
+      ref: 'User',
+      required: [true, 'Usuário de criação é obrigatório'],
+    },
+    updatedBy: {
+      type: Schema.Types.ObjectId,
+      ref: 'User',
+      required: [true, 'Usuário de atualização é obrigatório'],
     },
   },
   { timestamps: true }

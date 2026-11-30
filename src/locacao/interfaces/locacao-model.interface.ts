@@ -10,6 +10,8 @@ export interface ILocacao {
   valorDiaria: number;
   valorTotal: number;
   status: LocacaoStatus;
+  createdBy: Types.ObjectId;
+  updatedBy: Types.ObjectId;
 }
 
 export interface ILocacaoDocument extends ILocacao, Document {

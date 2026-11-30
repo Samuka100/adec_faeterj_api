@@ -78,7 +78,11 @@ export class LocacaoController {
     res: Response<ApiResponse<ILocacaoDocument>>
   ): Promise<void> {
     try {
-      const locacao = await LocacaoService.update(req.params.id, req.body);
+      const locacao = await LocacaoService.update(
+        req.params.id,
+        req.body,
+        req.userId!
+      );
 
       res.status(200).json({
         success: true,
@@ -100,11 +104,15 @@ export class LocacaoController {
     res: Response<ApiResponse<ILocacaoDocument>>
   ): Promise<void> {
     try {
-      await LocacaoService.delete(req.params.id);
+      await LocacaoService.delete(
+        req.params.id,
+        req.userId!,
+        req.userRole!
+      );
 
       res.status(200).json({
         success: true,
-        message: 'Locação excluída com sucesso',
+        message: 'Locação cancelada com sucesso',
       });
     } catch (error) {
       if (error instanceof LocacaoServiceError) {

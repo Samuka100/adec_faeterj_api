@@ -40,6 +40,16 @@ const locacaoSchema = new Schema<ILocacaoDocument>(
       enum: Object.values(LocacaoStatus),
       required: [true, 'Status é obrigatório'],
     },
+    createdBy: {
+      type: Schema.Types.ObjectId,
+      ref: 'User',
+      required: [true, 'Usuário de criação é obrigatório'],
+    },
+    updatedBy: {
+      type: Schema.Types.ObjectId,
+      ref: 'User',
+      required: [true, 'Usuário de atualização é obrigatório'],
+    },
   },
   { timestamps: true }
 );

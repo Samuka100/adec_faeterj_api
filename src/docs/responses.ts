@@ -21,6 +21,13 @@ export const responses = {
     description: 'Token ausente ou inválido',
     ...json(ref('ApiError'), { success: false, message: 'Token inválido' }),
   },
+  Forbidden: {
+    description: 'Usuário sem permissão para executar a ação',
+    ...json(ref('ApiError'), {
+      success: false,
+      message: 'Usuário não pode cancelar esta locação',
+    }),
+  },
   Conflict: {
     description: 'Recurso já existe',
     ...json(ref('ApiError'), { success: false, message: 'Usuário já cadastrado!' }),
@@ -28,6 +35,13 @@ export const responses = {
   VehicleConflict: {
     description: 'Veículo já existe',
     ...json(ref('ApiError'), { success: false, message: 'Veículo já existe' }),
+  },
+  RentalConflict: {
+    description: 'Veículo indisponível ou com locação conflitante',
+    ...json(ref('ApiError'), {
+      success: false,
+      message: 'Veículo já possui locação no período informado',
+    }),
   },
   NotFound: {
     description: 'Recurso não encontrado',
