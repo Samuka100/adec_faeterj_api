@@ -16,6 +16,25 @@ export const authPaths = {
       },
     },
   },
+  '/auth/register-admin': {
+    post: {
+      tags: ['Auth'],
+      summary: 'Cadastra um administrador',
+      description:
+        'Um ADMIN autenticado pode cadastrar outro administrador. Para o primeiro, informe `bootstrapSecret` no corpo; ele só é aceito quando ainda não existe nenhum ADMIN e deve corresponder a `ADMIN_BOOTSTRAP_SECRET` configurado no servidor.',
+      security: [{ cookieAuth: [] }, {}],
+      ...body('RegisterAdminDto'),
+      responses: {
+        201: success('Administrador cadastrado', ref('User')),
+        400: error('ValidationError'),
+        401: error('Unauthorized'),
+        403: error('Forbidden'),
+        409: error('Conflict'),
+        503: error('ServiceUnavailable'),
+        500: error('InternalError'),
+      },
+    },
+  },
   '/auth/login': {
     post: {
       tags: ['Auth'],

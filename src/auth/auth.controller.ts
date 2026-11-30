@@ -1,6 +1,7 @@
 import type { Request, Response } from 'express';
 import type { ParamsDictionary } from 'express-serve-static-core';
 import { LoginDto } from './dto/login-user.dto.js';
+import { RegisterAdminDto } from './dto/register-admin.dto.js';
 import { RegisterDto } from './dto/register-user.dto.js';
 import { AuthServiceError } from './auth-service.error.js';
 import { AuthService } from './auth.service.js';
@@ -20,6 +21,23 @@ export class AuthController {
         success: true,
         message: 'Usuário cadastrado com sucesso!',
         data: result.user,
+      });
+    } catch (error) {
+      AuthController.handleError(error, req, res);
+    }
+  }
+
+  static async registerAdmin(
+    req: Request<ParamsDictionary, unknown, RegisterAdminDto>,
+    res: Response<ApiResponse<AuthUserData>>
+  ): Promise<void> {
+    try {
+      const user = await AuthService.registerAdmin(req.body, req.userRole);
+
+      res.status(201).json({
+        success: true,
+        message: 'Administrador cadastrado com sucesso!',
+        data: user,
       });
     } catch (error) {
       AuthController.handleError(error, req, res);
@@ -60,9 +78,10 @@ export class AuthController {
     res: Response<ApiResponse<AuthUserData>>
   ): void {
     if (error instanceof AuthServiceError) {
-      const status = error.code === 'USER_EXISTS' ? 409 : 401;
       req.log.warn({ reason: error.code }, 'Authentication request rejected');
-      res.status(status).json({ success: false, message: error.message });
+      res
+        .status(error.statusCode)
+        .json({ success: false, message: error.message });
       return;
     }
 

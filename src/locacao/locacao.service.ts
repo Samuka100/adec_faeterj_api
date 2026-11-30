@@ -210,10 +210,18 @@ export class LocacaoService {
       );
     }
 
-    // Serializa reservas concorrentes do mesmo veículo dentro da transação.
     const lockResult = await VeiculoModel.updateOne(
-      { _id: input.veiculoId, status: VeiculoStatus.DISPONIVEL },
-      { $inc: { __v: 1 } },
+      {
+        _id: input.veiculoId,
+        $or: [
+          { status: VeiculoStatus.DISPONIVEL },
+          { status: { $exists: false } },
+        ],
+      },
+      {
+        $set: { status: VeiculoStatus.DISPONIVEL },
+        $inc: { __v: 1 },
+      },
       { session, timestamps: false }
     );
     if (lockResult.matchedCount !== 1) {

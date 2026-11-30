@@ -122,8 +122,17 @@ describe('POST /locacao', () => {
     expect(transaction).toHaveBeenCalledOnce();
     expect(findVehicleById).toHaveBeenCalledWith(veiculoId);
     expect(updateVehicle).toHaveBeenCalledWith(
-      { _id: veiculoId, status: VeiculoStatus.DISPONIVEL },
-      { $inc: { __v: 1 } },
+      {
+        _id: veiculoId,
+        $or: [
+          { status: VeiculoStatus.DISPONIVEL },
+          { status: { $exists: false } },
+        ],
+      },
+      {
+        $set: { status: VeiculoStatus.DISPONIVEL },
+        $inc: { __v: 1 },
+      },
       { session, timestamps: false }
     );
     expect(findOne).toHaveBeenCalledWith({
