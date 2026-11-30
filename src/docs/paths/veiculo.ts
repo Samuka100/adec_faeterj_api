@@ -1,5 +1,16 @@
 import { body, error, ref, success } from '../helpers.js';
 
+const paginationResponse = {
+  type: 'object',
+  properties: {
+    content: { type: 'array', items: ref('Veiculo') },
+    totalRecords: { type: 'integer', example: 18 },
+    totalPages: { type: 'integer', example: 2 },
+    currentPage: { type: 'integer', example: 0 },
+    pageSize: { type: 'integer', example: 10 },
+  },
+};
+
 export const veiculoPaths = {
   '/veiculo': {
     post: {
@@ -7,20 +18,65 @@ export const veiculoPaths = {
       summary: 'Cria um novo veículo',
       description:
         'Cria um veículo e devolve os detalhes do veículo criado.',
+      security: [{ cookieAuth: [] }],
       ...body('CreateVeiculoDto'),
       responses: {
         201: success('Veículo criado', ref('Veiculo')),
         400: error('ValidationError'),
+        401: error('Unauthorized'),
         409: error('VehicleConflict'),
         500: error('InternalError'),
       },
     },
     get: {
       tags: ['Veículo'],
-      summary: 'Lista os veículos cadastrados',
-      description: 'Devolve todos os veículos cadastrados.',
+      summary: 'Lista veículos com paginação',
+      description: 'Devolve uma página dos veículos cadastrados.',
+      parameters: [
+        {
+          name: 'pageStart',
+          in: 'query',
+          required: true,
+          schema: { type: 'integer', minimum: 0 },
+          description: 'Índice da página, começando em zero',
+        },
+        {
+          name: 'pageSize',
+          in: 'query',
+          required: true,
+          schema: { type: 'integer', minimum: 5, maximum: 100 },
+          description: 'Quantidade de veículos por página',
+        },
+        {
+          name: 'pageSort',
+          in: 'query',
+          required: false,
+          schema: {
+            type: 'string',
+            enum: [
+              'name',
+              'modelo',
+              'ano',
+              'cor',
+              'tipo',
+              'placa',
+              'preco',
+              'status',
+              'createdAt',
+              'updatedAt',
+            ],
+          },
+        },
+        {
+          name: 'pageOrder',
+          in: 'query',
+          required: false,
+          schema: { type: 'string', enum: ['ASC', 'DESC'] },
+        },
+      ],
       responses: {
-        200: success('Lista de veículos', { type: 'array', items: ref('Veiculo') }),
+        200: success('Página de veículos', paginationResponse),
+        400: error('ValidationError'),
         500: error('InternalError'),
       },
     },
@@ -48,10 +104,12 @@ export const veiculoPaths = {
     put: {
       tags: ['Veículo'],
       summary: 'Atualiza um veículo',
+      security: [{ cookieAuth: [] }],
       ...body('CreateVeiculoDto'),
       responses: {
         200: success('Veículo atualizado', ref('Veiculo')),
         400: error('BadRequest'),
+        401: error('Unauthorized'),
         404: error('NotFound'),
         409: error('VehicleConflict'),
         500: error('InternalError'),
@@ -59,10 +117,12 @@ export const veiculoPaths = {
     },
     delete: {
       tags: ['Veículo'],
-      summary: 'Exclui um veículo',
+      summary: 'Desativa um veículo',
+      security: [{ cookieAuth: [] }],
       responses: {
-        200: success('Veículo excluído'),
+        200: success('Veículo desativado'),
         400: error('BadRequest'),
+        401: error('Unauthorized'),
         404: error('NotFound'),
         500: error('InternalError'),
       },

@@ -1,43 +1,89 @@
 import request from 'supertest';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import jwt from 'jsonwebtoken';
+import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('../models/veiculo.model.js', () => ({
-  VeiculoModel: {
-    findById: vi.fn(),
-    findByIdAndUpdate: vi.fn(),
-    findByIdAndDelete: vi.fn(),
-    findOne: vi.fn(),
-  },
-}));
+const { findByIdMock, findByIdAndUpdateMock, findOneMock, saveMock } =
+  vi.hoisted(() => ({
+    findByIdMock: vi.fn(),
+    findByIdAndUpdateMock: vi.fn(),
+    findOneMock: vi.fn(),
+    saveMock: vi.fn(),
+  }));
+
+vi.mock('../models/veiculo.model.js', () => {
+  class MockVeiculoModel {
+    isNew = true;
+
+    constructor(init: object = {}) {
+      Object.assign(this, init);
+    }
+
+    save(options?: unknown) {
+      return saveMock(this, options);
+    }
+
+    static findById = findByIdMock;
+    static findByIdAndUpdate = findByIdAndUpdateMock;
+    static findOne = findOneMock;
+  }
+
+  return { VeiculoModel: MockVeiculoModel };
+});
 
 import { app } from '../../app.js';
-import { VeiculoModel } from '../models/veiculo.model.js';
 
-const findById = vi.mocked(VeiculoModel.findById);
-const findByIdAndUpdate = vi.mocked(VeiculoModel.findByIdAndUpdate);
-const findByIdAndDelete = vi.mocked(VeiculoModel.findByIdAndDelete);
-const findOne = vi.mocked(VeiculoModel.findOne);
+const findById = findByIdMock;
+const findByIdAndUpdate = findByIdAndUpdateMock;
+const findOne = findOneMock;
+const save = saveMock;
 
 const id = '507f1f77bcf86cd799439011';
+const userId = '507f1f77bcf86cd799439019';
+const testSecret = 'veiculo-test-secret';
+const previousSecret = process.env.ACCESS_TOKEN_SECRET;
+const token = jwt.sign(
+  { _id: userId, email: 'admin@example.com', role: 'ADMIN' },
+  testSecret
+);
+const cookie = `token=${token}`;
 const veiculoInput = {
   name: 'Toyota Corolla',
   modelo: 'XEi 2.0',
-  ano: '2022-01-01',
+  ano: 2022,
   cor: 'Prata',
   tipo: 'Sedan',
   placa: 'ABC1D23',
   preco: 135000,
+  status: 'DISPONIVEL',
 };
 const veiculo = {
   _id: id,
   ...veiculoInput,
-  ano: new Date(veiculoInput.ano),
+  ano: veiculoInput.ano,
   placa: 'abc1d23',
+  createdBy: userId,
+  updatedBy: userId,
+};
+
+const makeVeiculoDocument = () => {
+  const document = { ...veiculo, isNew: false };
+  return Object.assign(document, {
+    save: (options?: unknown) => save(document, options),
+  });
 };
 
 describe('CRUD /veiculo/:id', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    process.env.ACCESS_TOKEN_SECRET = testSecret;
+  });
+
+  afterAll(() => {
+    if (previousSecret === undefined) {
+      delete process.env.ACCESS_TOKEN_SECRET;
+    } else {
+      process.env.ACCESS_TOKEN_SECRET = previousSecret;
+    }
   });
 
   it('consulta um veículo pelo ID', async () => {
@@ -76,9 +122,13 @@ describe('CRUD /veiculo/:id', () => {
 
   it('atualiza todos os dados de um veículo', async () => {
     findOne.mockResolvedValue(null as never);
-    findByIdAndUpdate.mockResolvedValue(veiculo as never);
+    findById.mockResolvedValue(makeVeiculoDocument() as never);
+    save.mockResolvedValue(veiculo as never);
 
-    const res = await request(app).put(`/veiculo/${id}`).send(veiculoInput);
+    const res = await request(app)
+      .put(`/veiculo/${id}`)
+      .set('Cookie', cookie)
+      .send(veiculoInput);
 
     expect(res.status).toBe(200);
     expect(res.body).toMatchObject({
@@ -90,17 +140,25 @@ describe('CRUD /veiculo/:id', () => {
       placa: 'abc1d23',
       _id: { $ne: id },
     });
-    expect(findByIdAndUpdate).toHaveBeenCalledWith(
-      id,
-      { ...veiculoInput, ano: new Date(veiculoInput.ano), placa: 'abc1d23' },
-      { new: true, runValidators: true }
-    );
+    expect(findById).toHaveBeenCalledWith(id);
+    expect(save).toHaveBeenCalledOnce();
+    const [updatedEntity] = save.mock.calls[0];
+    expect(updatedEntity).toMatchObject({
+      ...veiculoInput,
+      placa: 'abc1d23',
+      updatedAt: expect.any(Date),
+    });
+    expect(updatedEntity.createdBy.toString()).toBe(userId);
+    expect(updatedEntity.updatedBy.toString()).toBe(userId);
   });
 
   it('não atualiza o veículo quando a placa pertence a outro registro', async () => {
     findOne.mockResolvedValue({ _id: 'outro' } as never);
 
-    const res = await request(app).put(`/veiculo/${id}`).send(veiculoInput);
+    const res = await request(app)
+      .put(`/veiculo/${id}`)
+      .set('Cookie', cookie)
+      .send(veiculoInput);
 
     expect(res.status).toBe(409);
     expect(res.body.message).toBe('Veículo já existe');
@@ -109,31 +167,46 @@ describe('CRUD /veiculo/:id', () => {
 
   it('devolve 404 se o veículo a atualizar não existe', async () => {
     findOne.mockResolvedValue(null as never);
-    findByIdAndUpdate.mockResolvedValue(null as never);
+    findById.mockResolvedValue(null as never);
 
-    const res = await request(app).put(`/veiculo/${id}`).send(veiculoInput);
+    const res = await request(app)
+      .put(`/veiculo/${id}`)
+      .set('Cookie', cookie)
+      .send(veiculoInput);
 
     expect(res.status).toBe(404);
     expect(res.body.message).toBe('Veículo não encontrado');
   });
 
   it('exclui um veículo', async () => {
-    findByIdAndDelete.mockResolvedValue(veiculo as never);
+    findByIdAndUpdate.mockResolvedValue({
+      ...veiculo,
+      status: 'INATIVO',
+      updatedBy: userId,
+    } as never);
 
-    const res = await request(app).delete(`/veiculo/${id}`);
+    const res = await request(app)
+      .delete(`/veiculo/${id}`)
+      .set('Cookie', cookie);
 
     expect(res.status).toBe(200);
     expect(res.body).toEqual({
       success: true,
-      message: 'Veículo excluído com sucesso',
+      message: 'Veículo desativado com sucesso',
     });
-    expect(findByIdAndDelete).toHaveBeenCalledWith(id);
+    expect(findByIdAndUpdate).toHaveBeenCalledWith(
+      id,
+      { status: 'INATIVO', updatedBy: userId },
+      { new: true, runValidators: true }
+    );
   });
 
   it('devolve 404 ao excluir um veículo inexistente', async () => {
-    findByIdAndDelete.mockResolvedValue(null as never);
+    findByIdAndUpdate.mockResolvedValue(null as never);
 
-    const res = await request(app).delete(`/veiculo/${id}`);
+    const res = await request(app)
+      .delete(`/veiculo/${id}`)
+      .set('Cookie', cookie);
 
     expect(res.status).toBe(404);
     expect(res.body.message).toBe('Veículo não encontrado');
