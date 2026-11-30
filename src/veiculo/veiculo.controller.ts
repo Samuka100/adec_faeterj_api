@@ -6,6 +6,16 @@ import { VeiculoService } from './veiculo.service.js';
 import { VeiculoServiceError } from './veiculo-service.error.js';
 
 export class VeiculoController {
+  private static sendServiceError<T>(
+    res: Response<ApiResponse<T>>,
+    error: VeiculoServiceError
+  ): void {
+    res.status(error.statusCode).json({
+      success: false,
+      message: error.message,
+    });
+  }
+
   static async create(
     req: Request<unknown, unknown, CreateVeiculoDto>,
     res: Response<ApiResponse<IVeiculoDocument>>
@@ -20,7 +30,7 @@ export class VeiculoController {
       });
     } catch (error) {
       if (error instanceof VeiculoServiceError) {
-        res.status(409).json({ success: false, message: error.message });
+        VeiculoController.sendServiceError(res, error);
         return;
       }
 
@@ -39,5 +49,70 @@ export class VeiculoController {
       message: 'Veículos listados com sucesso',
       data: veiculos,
     });
+  }
+
+  static async getById(
+    req: Request<{ id: string }>,
+    res: Response<ApiResponse<IVeiculoDocument>>
+  ): Promise<void> {
+    try {
+      const veiculo = await VeiculoService.getById(req.params.id);
+
+      res.status(200).json({
+        success: true,
+        message: 'Veículo encontrado com sucesso',
+        data: veiculo,
+      });
+    } catch (error) {
+      if (error instanceof VeiculoServiceError) {
+        VeiculoController.sendServiceError(res, error);
+        return;
+      }
+
+      throw error;
+    }
+  }
+
+  static async update(
+    req: Request<{ id: string }, unknown, CreateVeiculoDto>,
+    res: Response<ApiResponse<IVeiculoDocument>>
+  ): Promise<void> {
+    try {
+      const veiculo = await VeiculoService.update(req.params.id, req.body);
+
+      res.status(200).json({
+        success: true,
+        message: 'Veículo atualizado com sucesso',
+        data: veiculo,
+      });
+    } catch (error) {
+      if (error instanceof VeiculoServiceError) {
+        VeiculoController.sendServiceError(res, error);
+        return;
+      }
+
+      throw error;
+    }
+  }
+
+  static async delete(
+    req: Request<{ id: string }>,
+    res: Response<ApiResponse<IVeiculoDocument>>
+  ): Promise<void> {
+    try {
+      await VeiculoService.delete(req.params.id);
+
+      res.status(200).json({
+        success: true,
+        message: 'Veículo excluído com sucesso',
+      });
+    } catch (error) {
+      if (error instanceof VeiculoServiceError) {
+        VeiculoController.sendServiceError(res, error);
+        return;
+      }
+
+      throw error;
+    }
   }
 }
