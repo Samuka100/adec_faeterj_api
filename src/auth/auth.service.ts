@@ -20,6 +20,23 @@ export class AuthService {
     };
   }
 
+  static async getListUser(): Promise<AuthUserData[]> {
+    const users = await UserModel.find().select('-password');
+    return users.map((user) => this.toUserData(user));
+  }
+
+  static async deleteUser(userId: string): Promise<void> {
+    const user = await UserModel.findById(userId);
+    if (!user) {
+      throw new AuthServiceError(
+        'USER_NOT_FOUND',
+        'Usuário não encontrado',
+        404
+      );
+    }
+    await user.deleteOne();
+  }
+
   static async registerAdmin(
     input: RegisterAdminDto,
     actorRole?: UserRole

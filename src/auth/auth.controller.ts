@@ -27,6 +27,39 @@ export class AuthController {
     }
   }
 
+  static async getListUser(
+    req: Request,
+    res: Response<ApiResponse<AuthUserData[]>>
+  ): Promise<void> {
+    try {
+      const users = await AuthService.getListUser();
+      res.status(200).json({
+        success: true,
+        message: 'Lista de usuários obtida com sucesso!',
+        data: users,
+      });
+    } catch (error) {
+      AuthController.handleError(error, req, res);
+    }
+  }
+
+  static async deleteUser(
+    req: Request<{userId: string}>,
+    res: Response<ApiResponse<AuthUserData>>
+  ): Promise<void> {
+    try {
+      const { userId } = req.params;
+      await AuthService.deleteUser(userId);
+
+      res.status(200).json({
+        success: true,
+        message: 'Usuário deletado com sucesso!',
+      });
+    } catch (error) {
+      AuthController.handleError(error, req, res);
+    }
+  }
+
   static async registerAdmin(
     req: Request<ParamsDictionary, unknown, RegisterAdminDto>,
     res: Response<ApiResponse<AuthUserData>>
@@ -72,10 +105,10 @@ export class AuthController {
     });
   }
 
-  private static handleError(
+  private static handleError<T>(
     error: unknown,
     req: Request,
-    res: Response<ApiResponse<AuthUserData>>
+    res: Response<ApiResponse<T>>
   ): void {
     if (error instanceof AuthServiceError) {
       req.log.warn({ reason: error.code }, 'Authentication request rejected');

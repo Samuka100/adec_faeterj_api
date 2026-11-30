@@ -56,4 +56,41 @@ export const authPaths = {
       },
     },
   },
+  '/auth': {
+    get: {
+      tags: ['Auth'],
+      summary: 'Devolve a lista de usuários',
+      description:
+        'Devolve a lista de usuários cadastrados, incluindo seus detalhes, role e status.',
+      security: [{ cookieAuth: [] }],
+      responses: {
+        200: success('Lista de usuários', ref('UserList')),
+        401: error('Unauthorized'),
+        500: error('InternalError'),
+      },
+    },
+  },
+  '/auth/{userId}': {
+    delete: {
+      parameters: [
+        {
+          name: 'userId',
+          in: 'path',
+          required: true,
+          schema: { type: 'string' },
+          description: 'Identificador MongoDB do usuário a ser deletado',
+        },
+      ],
+      tags: ['Auth'],
+      summary: 'Deleta o usuário autenticado',
+      description:
+        'Deleta o usuário autenticado e invalida o token JWT no cookie `token` (httpOnly).',
+      security: [{ cookieAuth: [] }],
+      responses: {
+        200: success('Usuário deletado', ref('User')),
+        401: error('Unauthorized'),
+        500: error('InternalError'),
+      },
+    },
+  },
 };
