@@ -6,7 +6,7 @@ export const responses = {
     description: 'Requisição inválida',
     ...json(ref('ApiError'), {
       success: false,
-      message: 'Identificador de veículo inválido',
+      message: 'Identificador inválido',
     }),
   },
   ValidationError: {
@@ -31,7 +31,7 @@ export const responses = {
   },
   NotFound: {
     description: 'Recurso não encontrado',
-    ...json(ref('ApiError'), { success: false, message: 'Veículo não encontrado' }),
+    ...json(ref('ApiError'), { success: false, message: 'Registro não encontrado' }),
   },
   InternalError: {
     description: 'Erro interno',

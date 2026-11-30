@@ -14,8 +14,20 @@ describe('Swagger', () => {
     expect(res.body.paths['/veiculo/{id}']).toHaveProperty('get');
     expect(res.body.paths['/veiculo/{id}']).toHaveProperty('put');
     expect(res.body.paths['/veiculo/{id}']).toHaveProperty('delete');
+    expect(res.body.paths).toHaveProperty('/locacao');
+    expect(res.body.paths['/locacao/{id}']).toHaveProperty('get');
+    expect(res.body.paths['/locacao/{id}']).toHaveProperty('put');
+    expect(res.body.paths['/locacao/{id}']).toHaveProperty('delete');
     expect(res.body.components.schemas).toHaveProperty('CreateVeiculoDto');
     expect(res.body.components.schemas).toHaveProperty('Veiculo');
+    expect(res.body.components.schemas).toHaveProperty('CreateLocacaoDto');
+    expect(res.body.components.schemas).toHaveProperty('Locacao');
+    expect(res.body.components.schemas.CreateLocacaoDto.properties).not.toHaveProperty(
+      'userId'
+    );
+    expect(res.body.paths['/locacao'].post.security).toEqual([
+      { cookieAuth: [] },
+    ]);
     expect(res.body.components.responses).toHaveProperty('BadRequest');
     expect(res.body.components.responses).toHaveProperty('NotFound');
     expect(res.body.components.responses).toHaveProperty('VehicleConflict');

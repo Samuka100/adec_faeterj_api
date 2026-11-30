@@ -1,0 +1,19 @@
+import { Router } from 'express';
+import tokenRequired from '../../middleware/token-required.middleware.js';
+import { validateDto } from '../../middleware/validate-dto.middleware.js';
+import { CreateLocacaoDto } from '../dto/create-locacao.dto.js';
+import { LocacaoController } from '../locacao.controller.js';
+
+const router: Router = Router()
+  .get('/', LocacaoController.list)
+  .get('/:id', LocacaoController.getById)
+  .post(
+    '/',
+    tokenRequired,
+    validateDto(CreateLocacaoDto),
+    LocacaoController.create
+  )
+  .put('/:id', validateDto(CreateLocacaoDto), LocacaoController.update)
+  .delete('/:id', LocacaoController.delete);
+
+export default router;

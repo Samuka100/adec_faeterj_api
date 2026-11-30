@@ -1,7 +1,9 @@
 import { IS_NOT_EMPTY } from 'class-validator';
 import { validationMetadatasToSchemas } from 'class-validator-jsonschema';
 import { UserRole } from '../enum/user-role.enum.js';
+import { LocacaoStatus } from '../enum/locacao-status.enum.js';
 import '../veiculo/dto/create-veiculo.dto.js';
+import '../locacao/dto/create-locacao.dto.js';
 import '../auth/dto/login-user.dto.js';
 import '../auth/dto/register-user.dto.js';
 
@@ -37,6 +39,22 @@ const responseSchemas = {
       tipo: { type: 'string', example: 'sedan' },
       placa: { type: 'string', example: 'abc1d23' },
       preco: { type: 'number', example: 120000 },
+    },
+  },
+  Locacao: {
+    type: 'object',
+    properties: {
+      _id: { type: 'string', example: '6b06226f979c75e08249bea1' },
+      userId: { type: 'string', example: '6b06226f979c75e08249bea2' },
+      veiculoId: { type: 'string', example: '6b06226f979c75e08249bea3' },
+      dataRetirada: { type: 'string', format: 'date-time' },
+      dataPrevisaoDevolucao: { type: 'string', format: 'date-time' },
+      dataDevolucaoReal: { type: 'string', format: 'date-time' },
+      valorDiaria: { type: 'number', example: 100 },
+      valorTotal: { type: 'number', example: 300 },
+      status: { type: 'string', enum: Object.values(LocacaoStatus) },
+      createdAt: { type: 'string', format: 'date-time' },
+      updatedAt: { type: 'string', format: 'date-time' },
     },
   },
   ApiError: {

@@ -21,7 +21,7 @@ O projeto tem como objetivo aplicar conceitos de desenvolvimento, testes automat
 
 ## Funcionalidades da API
 
-A aplicação disponibiliza endpoints para monitoramento, gerenciamento de usuários e CRUD de veículos.
+A aplicação disponibiliza endpoints para monitoramento, gerenciamento de usuários e CRUD de veículos e locações.
 
 | Método | Endpoint | Descrição |
 |---|---|---|
@@ -33,6 +33,13 @@ A aplicação disponibiliza endpoints para monitoramento, gerenciamento de usuá
 | GET | `/veiculo/:id` | Consulta um veículo pelo ID |
 | PUT | `/veiculo/:id` | Atualiza todos os dados de um veículo |
 | DELETE | `/veiculo/:id` | Exclui um veículo |
+| GET | `/locacao` | Lista as locações cadastradas |
+| POST | `/locacao` | Cadastra uma locação |
+| GET | `/locacao/:id` | Consulta uma locação pelo ID |
+| PUT | `/locacao/:id` | Atualiza todos os dados de uma locação |
+| DELETE | `/locacao/:id` | Exclui uma locação |
+
+Na criação, `userId` é obtido do JWT no cookie de autenticação e não deve ser enviado no corpo da requisição. O total da locação é calculado pela API: cada período iniciado de 24 horas conta como uma diária. Quando informada, a data de devolução real é usada no cálculo; caso contrário, usa-se a previsão de devolução. O campo `valorTotal` também não deve ser enviado no corpo da requisição.
 
 ### Exemplo de requisição
 

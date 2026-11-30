@@ -6,6 +6,7 @@ import swaggerUi from 'swagger-ui-express';
 import { httpLogger } from './config/logger.js';
 import { openApiSpec } from './docs/openapi.js';
 import veiculoRoute from './veiculo/routes/veiculo.route.js';
+import locacaoRoute from './locacao/routes/locacao.route.js';
 import authRoute from './auth/routes/auth.route.js';
 import healthRoute from './health/routes/health.route.js';
 import { errorHandler } from './middleware/error-handler.middleware.js';
@@ -21,5 +22,6 @@ app.use('/docs', swaggerUi.serve, swaggerUi.setup(openApiSpec));
 app.use('/health', healthRoute);
 app.use('/auth', authRoute);
 app.use('/veiculo', veiculoRoute);
+app.use('/locacao', locacaoRoute);
 
 app.use(errorHandler);

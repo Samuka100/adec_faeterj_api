@@ -4,6 +4,7 @@ import { healthPaths } from './paths/health.js';
 import { responses } from './responses.js';
 import { schemas } from './schemas.js';
 import { veiculoPaths } from './paths/veiculo.js';
+import { locacaoPaths } from './paths/locacao.js';
 
 export const openApiSpec: JsonObject = {
   openapi: '3.0.3',
@@ -15,11 +16,13 @@ export const openApiSpec: JsonObject = {
     { name: 'Health', description: 'Status da API' },
     { name: 'Auth', description: 'Cadastro e autenticação de usuários' },
     { name: 'Veículo', description: 'Cadastro e gerenciamento de veículos' },
+    { name: 'Locação', description: 'Cadastro e gerenciamento de locações' },
   ],
   paths: {
     ...healthPaths,
     ...authPaths,
     ...veiculoPaths,
+    ...locacaoPaths,
   },
   components: {
     securitySchemes: {
