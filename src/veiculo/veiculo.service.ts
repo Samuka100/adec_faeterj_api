@@ -19,8 +19,6 @@ export class VeiculoService {
     return VeiculoModel.find();
   }
 
-
-  
   static async getById(id: string): Promise<IVeiculoDocument> {
     this.validateId(id);
 
