@@ -1,5 +1,6 @@
 import 'reflect-metadata';
 import express from 'express';
+import { Express } from 'express';
 import cookieParser from 'cookie-parser';
 import swaggerUi from 'swagger-ui-express';
 import { httpLogger } from './config/logger.js';
@@ -9,7 +10,7 @@ import authRoute from './auth/routes/auth.route.js';
 import healthRoute from './health/routes/health.route.js';
 import { errorHandler } from './middleware/error-handler.middleware.js';
 
-export const app = express();
+export const app: Express = express();
 app.use(httpLogger);
 app.use(express.json());
 app.use(cookieParser());

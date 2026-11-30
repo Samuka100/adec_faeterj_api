@@ -1,48 +1,47 @@
-import mongoose, { Model, Schema } from "mongoose";
-import { IVeiculoDocument } from "../interfaces/veiculo-model.interface.js";
-
+import mongoose, { Model, Schema } from 'mongoose';
+import { IVeiculoDocument } from '../interfaces/veiculo-model.interface.js';
 
 const veiculoSchema = new Schema<IVeiculoDocument>(
   {
     name: {
       type: String,
-      required: [true, "Nome é obrigatório"],
+      required: [true, 'Nome é obrigatório'],
       trim: true,
     },
 
     modelo: {
       type: String,
-      required: [true, "Modelo é obrigatório"],
+      required: [true, 'Modelo é obrigatório'],
       trim: true,
     },
     ano: {
       type: Date,
-      required: [true, "Ano é obrigatório"],
+      required: [true, 'Ano é obrigatório'],
     },
     cor: {
       type: String,
-      required: [true, "Cor é obrigatória"],
+      required: [true, 'Cor é obrigatória'],
       trim: true,
     },
     tipo: {
       type: String,
-      required: [true, "Tipo é obrigatório"],
+      required: [true, 'Tipo é obrigatório'],
       trim: true,
     },
     placa: {
       type: String,
-      required: [true, "Placa é obrigatória"],
+      required: [true, 'Placa é obrigatória'],
       unique: true,
       lowercase: true,
       trim: true,
     },
     preco: {
       type: Number,
-      required: [true, "Preço é obrigatório"],
+      required: [true, 'Preço é obrigatório'],
     },
   },
   { timestamps: true }
 );
 
 export const VeiculoModel: Model<IVeiculoDocument> =
-  mongoose.models.Veiculo || mongoose.model<IVeiculoDocument>("Veiculo", veiculoSchema);
+  mongoose.models.Veiculo || mongoose.model<IVeiculoDocument>('Veiculo', veiculoSchema);

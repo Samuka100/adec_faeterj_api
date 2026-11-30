@@ -6,7 +6,7 @@ export const ref = (schemaName: string) => ({
 
 export const json = (schema: object, example?: unknown) => ({
   content: {
-    "application/json": example === undefined ? { schema } : { schema, example },
+    'application/json': example === undefined ? { schema } : { schema, example },
   },
 });
 
@@ -19,10 +19,10 @@ export const body = (dtoName: string) => ({
 export const success = (description: string, dataSchema?: object) => ({
   description,
   ...json({
-    type: "object",
+    type: 'object',
     properties: {
-      success: { type: "boolean", example: true },
-      message: { type: "string" },
+      success: { type: 'boolean', example: true },
+      message: { type: 'string' },
       ...(dataSchema && { data: dataSchema }),
     },
   }),
