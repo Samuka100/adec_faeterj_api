@@ -10,8 +10,15 @@ describe('Swagger', () => {
     expect(res.body.openapi).toMatch(/^3\./);
     expect(res.body.paths).toHaveProperty('/auth/register');
     expect(res.body.paths).toHaveProperty('/auth/login');
+    expect(res.body.paths).toHaveProperty('/veiculo/{id}');
+    expect(res.body.paths['/veiculo/{id}']).toHaveProperty('get');
+    expect(res.body.paths['/veiculo/{id}']).toHaveProperty('put');
+    expect(res.body.paths['/veiculo/{id}']).toHaveProperty('delete');
     expect(res.body.components.schemas).toHaveProperty('CreateVeiculoDto');
     expect(res.body.components.schemas).toHaveProperty('Veiculo');
+    expect(res.body.components.responses).toHaveProperty('BadRequest');
+    expect(res.body.components.responses).toHaveProperty('NotFound');
+    expect(res.body.components.responses).toHaveProperty('VehicleConflict');
   });
 
   it('GET /docs/ serve a interface do Swagger UI', async () => {

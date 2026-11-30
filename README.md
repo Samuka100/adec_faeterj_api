@@ -21,13 +21,18 @@ O projeto tem como objetivo aplicar conceitos de desenvolvimento, testes automat
 
 ## Funcionalidades da API
 
-A aplicação disponibiliza endpoints para monitoramento e gerenciamento de usuários.
+A aplicação disponibiliza endpoints para monitoramento, gerenciamento de usuários e CRUD de veículos.
 
 | Método | Endpoint | Descrição |
 |---|---|---|
 | GET | `/health` | Verifica a disponibilidade da API |
 | GET | `/users` | Consulta os usuários cadastrados |
 | POST | `/users` | Cadastra um novo usuário |
+| GET | `/veiculo` | Lista os veículos cadastrados |
+| POST | `/veiculo` | Cadastra um veículo |
+| GET | `/veiculo/:id` | Consulta um veículo pelo ID |
+| PUT | `/veiculo/:id` | Atualiza todos os dados de um veículo |
+| DELETE | `/veiculo/:id` | Exclui um veículo |
 
 ### Exemplo de requisição
 

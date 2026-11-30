@@ -5,6 +5,9 @@ import { CreateVeiculoDto } from '../dto/create-veiculo.dto.js';
 
 const router: Router = Router()
   .get('/', VeiculoController.list)
-  .post('/', validateDto(CreateVeiculoDto), VeiculoController.create);
+  .get('/:id', VeiculoController.getById)
+  .post('/', validateDto(CreateVeiculoDto), VeiculoController.create)
+  .put('/:id', validateDto(CreateVeiculoDto), VeiculoController.update)
+  .delete('/:id', VeiculoController.delete);
 
 export default router;
