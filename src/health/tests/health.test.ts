@@ -2,7 +2,7 @@ import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { app } from '../../app.js';
 
-describe('GET /health', () => {
+describe('GET /health-check', () => {
   it('responde 200 com status ok', async () => {
     const res = await request(app).get('/health');
 
