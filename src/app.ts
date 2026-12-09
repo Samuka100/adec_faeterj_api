@@ -19,7 +19,7 @@ app.use(cookieParser());
 app.get('/docs.json', (_req, res) => res.json(openApiSpec));
 app.use('/docs', swaggerUi.serve, swaggerUi.setup(openApiSpec));
 
-app.use('/health', healthRoute);
+app.use('/health-check', healthRoute);
 app.use('/auth', authRoute);
 app.use('/veiculo', veiculoRoute);
 app.use('/locacao', locacaoRoute);
