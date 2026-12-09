@@ -11,7 +11,7 @@ describe('GET /health', () => {
   });
 
   it('devolve o x-request-id para rastrear a requisição nos logs', async () => {
-    const res = await request(app).get('/health').set('x-request-id', 'abc-123');
+    const res = await request(app).get('/health-check').set('x-request-id', 'abc-123');
 
     expect(res.headers['x-request-id']).toBe('abc-123');
   });
